@@ -1,0 +1,959 @@
+```html
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Urlaubs-Dashboard – Norwegens Fjordwelten</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        nordic: {
+                            50: '#f0f7f9',
+                            100: '#d9ecf1',
+                            200: '#b7dae4',
+                            500: '#2b7a94',
+                            600: '#1f6178',
+                            700: '#194e63',
+                            800: '#163f51',
+                            900: '#0f2936',
+                            950: '#091922',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f3f6f8;
+            color: #0f2936;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        /* Markdown Formatting in Gemini Response */
+        .ai-response h1, .ai-response h2, .ai-response h3 {
+            font-weight: 700;
+            color: #0f2936;
+            margin-top: 0.9rem;
+            margin-bottom: 0.4rem;
+        }
+        .ai-response h3 { font-size: 1rem; }
+        .ai-response h2 { font-size: 1.1rem; }
+        .ai-response p { margin-bottom: 0.6rem; line-height: 1.55; }
+        .ai-response ul { list-style-type: disc; padding-left: 1.25rem; margin-bottom: 0.75rem; }
+        .ai-response li { margin-bottom: 0.3rem; line-height: 1.5; }
+        .ai-response strong { color: #194e63; font-weight: 600; }
+    </style>
+</head>
+<body class="min-h-screen pb-12 antialiased selection:bg-nordic-200 selection:text-nordic-900">
+
+    <!-- Toast Notification Container (statt alert) -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 left-5 sm:left-auto z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Top Maritime Hero Header -->
+    <header class="bg-gradient-to-br from-nordic-950 via-nordic-900 to-nordic-800 text-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+                
+                <!-- Title & Active Trip Selector -->
+                <div class="space-y-2">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-nordic-100 text-xs font-medium backdrop-blur-sm">
+                        <i data-lucide="compass" class="w-3.5 h-3.5 text-amber-300"></i>
+                        <span>Mein Reise-Dashboard</span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <select id="tripSelector" onchange="switchTrip(this.value)" class="bg-white/10 hover:bg-white/15 text-white font-bold text-xl sm:text-2xl rounded-xl px-3 py-2 border border-white/20 focus:outline-none focus:ring-2 focus:ring-amber-300 transition cursor-pointer max-w-full">
+                            <!-- Options via JS -->
+                        </select>
+                        <button onclick="openNewTripModal()" title="Neuen Urlaub anlegen" class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-nordic-950 font-semibold text-xs sm:text-sm shadow-sm transition active:scale-95">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            <span>Neuer Urlaub</span>
+                        </button>
+                    </div>
+                    <p id="tripSubtitle" class="text-nordic-200 text-sm sm:text-base flex items-center gap-2">
+                        <i data-lucide="ship" class="w-4 h-4 text-nordic-200 shrink-0"></i>
+                        <span>Mein Schiff 3 • Kiel → Norwegen → Bremerhaven</span>
+                    </p>
+                </div>
+
+                <!-- Date Range Picker Card in Header -->
+                <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                    <div class="flex-1">
+                        <label for="startDateInput" class="block text-[11px] uppercase tracking-wider text-nordic-200 font-semibold mb-1">Urlaub Von</label>
+                        <input type="date" id="startDateInput" onchange="updateTripDates()" class="w-full bg-nordic-950/60 text-white text-sm font-medium rounded-xl px-3 py-2 border border-white/20 focus:outline-none focus:border-amber-300">
+                    </div>
+                    <div class="hidden sm:flex items-center justify-center pt-4 text-nordic-200">
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </div>
+                    <div class="flex-1">
+                        <label for="endDateInput" class="block text-[11px] uppercase tracking-wider text-nordic-200 font-semibold mb-1">Urlaub Bis</label>
+                        <input type="date" id="endDateInput" onchange="updateTripDates()" class="w-full bg-nordic-950/60 text-white text-sm font-medium rounded-xl px-3 py-2 border border-white/20 focus:outline-none focus:border-amber-300">
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Bento Grid Dashboard -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-4 sm:-mt-5 space-y-6">
+
+        <!-- Top KPI / Status Tiles Row -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <!-- Tile: Countdown -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 flex flex-col justify-between">
+                <div class="flex items-center justify-between text-slate-500 mb-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider">Countdown</span>
+                    <div class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                        <i data-lucide="hourglass" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <div>
+                    <div id="countdownValue" class="text-2xl sm:text-3xl font-extrabold text-nordic-900">11 Tage</div>
+                    <div id="countdownSub" class="text-xs text-slate-500 mt-0.5">bis zur Abreise</div>
+                </div>
+            </div>
+
+            <!-- Tile: Reisedauer -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 flex flex-col justify-between">
+                <div class="flex items-center justify-between text-slate-500 mb-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider">Urlaubsdauer</span>
+                    <div class="w-8 h-8 rounded-xl bg-nordic-50 text-nordic-600 flex items-center justify-center">
+                        <i data-lucide="calendar-days" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <div>
+                    <div id="durationValue" class="text-2xl sm:text-3xl font-extrabold text-nordic-900">10 Tage</div>
+                    <div id="durationSub" class="text-xs text-slate-500 mt-0.5">9 Übernachtungen</div>
+                </div>
+            </div>
+
+            <!-- Tile: Pack-Fortschritt -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 flex flex-col justify-between">
+                <div class="flex items-center justify-between text-slate-500 mb-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider">Packliste</span>
+                    <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                        <i data-lucide="luggage" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <div>
+                    <div id="packProgressText" class="text-2xl sm:text-3xl font-extrabold text-nordic-900">0%</div>
+                    <div class="w-full bg-slate-100 rounded-full h-2 mt-2 overflow-hidden">
+                        <div id="packProgressBar" class="bg-emerald-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tile: Reise-Etappen -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 flex flex-col justify-between">
+                <div class="flex items-center justify-between text-slate-500 mb-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider">Programmpunkte</span>
+                    <div class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                        <i data-lucide="map-pin" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <div>
+                    <div id="stagesCountValue" class="text-2xl sm:text-3xl font-extrabold text-nordic-900">5 Etappen</div>
+                    <div id="stagesDoneSub" class="text-xs text-slate-500 mt-0.5">0 abgeschlossen</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Content Grid: Left/Center = Gemini AI Planner & Itinerary, Right = Checklist & Notes -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- Left Column (7 cols on lg): Gemini KI Reise-Assistent + Reiseverlauf -->
+            <div class="lg:col-span-7 space-y-6">
+
+                <!-- KACHEL: Gemini KI Reise-Assistent -->
+                <section class="bg-white rounded-3xl shadow-sm border border-slate-200/90 overflow-hidden">
+                    <div class="bg-gradient-to-r from-nordic-900 to-nordic-700 px-5 py-4 text-white flex items-center justify-between">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center">
+                                <i data-lucide="sparkles" class="w-5 h-5 text-amber-300"></i>
+                            </div>
+                            <div>
+                                <h2 class="font-bold text-base sm:text-lg leading-tight">Gemini Urlaubs-Assistent</h2>
+                                <p class="text-xs text-nordic-200">Weihnachtsmärkte, Ausflüge & Tipps für deine Route</p>
+                            </div>
+                        </div>
+                        <button onclick="toggleApiKeyDrawer()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-medium transition">
+                            <i data-lucide="key-round" class="w-3.5 h-3.5 text-amber-300"></i>
+                            <span id="apiKeyStatusBadge">API-Key</span>
+                        </button>
+                    </div>
+
+                    <!-- Collapsible API Key Setup Bar -->
+                    <div id="apiKeyDrawer" class="bg-nordic-50 border-b border-nordic-100 px-5 py-4 hidden">
+                        <div class="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-end">
+                            <div class="flex-1">
+                                <label for="geminiApiKey" class="block text-xs font-semibold text-nordic-900 mb-1">
+                                    Dein Gemini API-Key (wird nur lokal im Browser gespeichert)
+                                </label>
+                                <input type="password" id="geminiApiKey" placeholder="AIza... oder AQ.Ab8..." class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-nordic-500">
+                            </div>
+                            <div class="sm:w-44">
+                                <label for="geminiModelSelect" class="block text-xs font-semibold text-nordic-900 mb-1">Modell</label>
+                                <select id="geminiModelSelect" onchange="saveApiSettings()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-nordic-500">
+                                    <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+                                    <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+                                    <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+                                </select>
+                            </div>
+                            <button onclick="saveApiSettings(true)" class="px-4 py-2.5 rounded-xl bg-nordic-700 hover:bg-nordic-800 text-white font-semibold text-sm transition shrink-0">
+                                Speichern
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="p-5 space-y-4">
+                        <!-- Quick Prompt Chips -->
+                        <div>
+                            <span class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Schnell-Ideen mit 1 Klick</span>
+                            <div class="flex flex-wrap gap-2">
+                                <button onclick="runQuickPrompt('christmas')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200/80 text-xs sm:text-sm font-medium transition active:scale-95 text-left">
+                                    <span>🎄</span>
+                                    <span>Weihnachtsmärkte auf unserer Route</span>
+                                </button>
+                                <button onclick="runQuickPrompt('excursions')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-nordic-50 hover:bg-nordic-100 text-nordic-900 border border-nordic-200/80 text-xs sm:text-sm font-medium transition active:scale-95 text-left">
+                                    <span>🗺️</span>
+                                    <span>Top-Ausflüge & Highlights in den Häfen</span>
+                                </button>
+                                <button onclick="runQuickPrompt('weather')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200/80 text-xs sm:text-sm font-medium transition active:scale-95 text-left">
+                                    <span>🧥</span>
+                                    <span>Wetter & Kleidung im Dezember</span>
+                                </button>
+                                <button onclick="runQuickPrompt('kiel')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200/80 text-xs sm:text-sm font-medium transition active:scale-95 text-left">
+                                    <span>🏨</span>
+                                    <span>Tipps für 2 Tage Kiel vorab</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Custom Question Input -->
+                        <div class="space-y-2">
+                            <textarea id="aiPromptInput" rows="2" placeholder="Frag Gemini etwas zu deinem Urlaub (z. B. Welche Weihnachtsmärkte in Oslo und Bergen haben Mitte Dezember offen?)..." class="w-full rounded-2xl border border-slate-200 bg-slate-50/70 focus:bg-white p-3.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-nordic-500 transition resize-none"></textarea>
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[11px] text-slate-400">Zeitraum & Route werden automatisch mitgeschickt</span>
+                                <button id="askGeminiBtn" onclick="askGemini()" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-nordic-700 hover:bg-nordic-800 disabled:opacity-50 text-white font-semibold text-sm shadow-sm transition active:scale-95">
+                                    <i data-lucide="send" class="w-4 h-4"></i>
+                                    <span>Gemini fragen</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- AI Response Box -->
+                        <div id="aiResponseWrapper" class="hidden rounded-2xl bg-slate-50 border border-slate-200/90 p-4 space-y-3">
+                            <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+                                <span class="text-xs font-bold uppercase tracking-wider text-nordic-700 flex items-center gap-1.5">
+                                    <i data-lucide="bot" class="w-4 h-4"></i>
+                                    <span>Geminis Empfehlung</span>
+                                </span>
+                                <div class="flex items-center gap-2">
+                                    <button onclick="saveAiResponseToNotes()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-nordic-50 text-nordic-700 border border-slate-200 text-xs font-semibold transition">
+                                        <i data-lucide="bookmark-plus" class="w-3.5 h-3.5"></i>
+                                        <span>In Notizen speichern</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="aiResponseContent" class="ai-response text-sm text-slate-700 max-h-96 overflow-y-auto pr-1"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- KACHEL: Reiseverlauf & Etappen -->
+                <section class="bg-white rounded-3xl shadow-sm border border-slate-200/90 p-5 sm:p-6 space-y-5">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-xl bg-nordic-50 text-nordic-700 flex items-center justify-center">
+                                <i data-lucide="route" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h2 class="font-bold text-base sm:text-lg text-nordic-950">Reiseverlauf & Etappen</h2>
+                                <p class="text-xs text-slate-500">Klicke auf einen Punkt zum Abhaken oder ergänze Ausflüge</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Add new Itinerary Item -->
+                    <form onsubmit="addItineraryItem(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2 bg-slate-50 p-3 rounded-2xl border border-slate-200/70">
+                        <input type="text" id="newStageDate" placeholder="Datum (z. B. 18.12.)" required class="sm:col-span-3 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-nordic-500">
+                        <input type="text" id="newStageTitle" placeholder="Hafen / Aktivität / Ausflug..." required class="sm:col-span-6 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-nordic-500">
+                        <button type="submit" class="sm:col-span-3 inline-flex items-center justify-center gap-1.5 rounded-xl bg-nordic-700 hover:bg-nordic-800 text-white font-semibold text-xs sm:text-sm px-3 py-2 transition">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            <span>Hinzufügen</span>
+                        </button>
+                    </form>
+
+                    <!-- Timeline List -->
+                    <div id="itineraryList" class="space-y-3">
+                        <!-- Rendered via JS -->
+                    </div>
+                </section>
+
+            </div>
+
+            <!-- Right Column (5 cols on lg): Packliste & Notizen -->
+            <div class="lg:col-span-5 space-y-6">
+
+                <!-- KACHEL: Packliste & Vorbereitung -->
+                <section class="bg-white rounded-3xl shadow-sm border border-slate-200/90 p-5 sm:p-6 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
+                                <i data-lucide="check-square" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h2 class="font-bold text-base sm:text-lg text-nordic-950">Packliste & To-Dos</h2>
+                                <p class="text-xs text-slate-500">Winter-Kreuzfahrt & Reisevorbereitung</p>
+                            </div>
+                        </div>
+                        <span id="packCounterBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700">0 / 0</span>
+                    </div>
+
+                    <!-- Add Checklist Item -->
+                    <form onsubmit="addPackItem(event)" class="flex gap-2">
+                        <input type="text" id="newPackItemInput" placeholder="Neuer Punkt (z. B. Fernglas, Ladekabel)..." required class="flex-1 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <button type="submit" class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition shrink-0">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                        </button>
+                    </form>
+
+                    <!-- Checklist Items -->
+                    <ul id="packList" class="space-y-2 max-h-[380px] overflow-y-auto pr-1">
+                        <!-- Rendered via JS -->
+                    </ul>
+                </section>
+
+                <!-- KACHEL: Reise-Notizen & Wichtige Infos -->
+                <section class="bg-white rounded-3xl shadow-sm border border-slate-200/90 p-5 sm:p-6 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center">
+                                <i data-lucide="notebook-pen" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h2 class="font-bold text-base sm:text-lg text-nordic-950">Reise-Notizen & Infos</h2>
+                                <p class="text-xs text-slate-500">Buchungscodes, Kabine, Restaurant-Ideen</p>
+                            </div>
+                        </div>
+                        <span class="text-[11px] text-slate-400">Auto-Speichern</span>
+                    </div>
+
+                    <textarea id="tripNotesArea" oninput="saveNotes()" rows="8" placeholder="Hier ist Platz für Kabinennummer, Parkplatz-Infos, gespeicherte Gemini-Tipps..." class="w-full rounded-2xl border border-slate-200 bg-amber-50/30 focus:bg-white p-3.5 text-sm text-slate-700 leading-relaxed focus:outline-none focus:ring-2 focus:ring-amber-400 transition"></textarea>
+                </section>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal: Neuen Urlaub anlegen -->
+    <div id="newTripModal" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold text-nordic-950">Neuen Urlaub anlegen</h3>
+                <button onclick="closeNewTripModal()" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="createNewTrip(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Reise-Titel</label>
+                    <input type="text" id="modalTripName" placeholder="z. B. Sommerurlaub Italien 2027" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-nordic-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Kurzbeschreibung / Route</label>
+                    <input type="text" id="modalTripSub" placeholder="z. B. Gardasee & Toskana" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-nordic-500">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Von</label>
+                        <input type="date" id="modalTripStart" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-nordic-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Bis</label>
+                        <input type="date" id="modalTripEnd" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-nordic-500">
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeNewTripModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-semibold text-sm hover:bg-slate-50">Abbrechen</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-nordic-700 hover:bg-nordic-800 text-white font-semibold text-sm">Urlaub erstellen</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // --- INITIAL DEFAULT DATA (Kreuzfahrt Norwegens Fjordwelten) ---
+        const DEFAULT_DATA = {
+            activeTripId: 'norwegen-2026',
+            trips: {
+                'norwegen-2026': {
+                    id: 'norwegen-2026',
+                    name: 'Norwegens Fjordwelten (Mein Schiff 3)',
+                    subtitle: 'Mein Schiff 3 • Vorübernachtung Kiel & Winterkreuzfahrt bis Bremerhaven',
+                    startDate: '2026-12-14',
+                    endDate: '2026-12-23',
+                    itinerary: [
+                        {
+                            id: 'st-1',
+                            date: '14.12. – 16.12.',
+                            title: 'Anreise & Vorübernachtung Kiel',
+                            detail: 'Check-in im unique by ATLANTIC Hotels Kiel (2 Nächte vor der Kreuzfahrt), entspannt ankommen & Kieler Weihnachtsmarkt besuchen.',
+                            done: false
+                        },
+                        {
+                            id: 'st-2',
+                            date: '16.12.2026',
+                            title: 'Auto abgeben & Einschiffung Mein Schiff 3',
+                            detail: 'Fahrzeugübergabe bei PARKEN & MEER inkl. Shuttle-Transfer zum Ostseekai Kiel, Kabine beziehen & Auslaufen.',
+                            done: false
+                        },
+                        {
+                            id: 'st-3',
+                            date: '17.12. – 18.12.',
+                            title: 'Oslo & Südnorwegen im Winterglanz',
+                            detail: 'Winterliche Fjord-Einfahrt nach Oslo, Spaziergang auf der Karl Johans gate & Besuch des Weihnachtsmarkts Jul i Vinterland.',
+                            done: false
+                        },
+                        {
+                            id: 'st-4',
+                            date: '19.12. – 21.12.',
+                            title: 'Norwegische Fjordwelten (Kristiansand / Stavanger / Bergen)',
+                            detail: 'Verschneite Fjordlandschaften genießen, Bryggen in Bergen & gemütliche Seetage an Bord.',
+                            done: false
+                        },
+                        {
+                            id: 'st-5',
+                            date: '23.12.2026',
+                            title: 'Ausschiffung Bremerhaven & Heimreise',
+                            detail: 'Ankunft in Bremerhaven, Transfer/Rückfahrt nach Kiel zum Auto und entspannte Heimreise vor Heiligabend.',
+                            done: false
+                        }
+                    ],
+                    packlist: [
+                        { id: 'pk-1', text: 'Reisepass / Personalausweis & Schiffspass', done: false },
+                        { id: 'pk-2', text: 'Buchungsbestätigungen (Hotel Kiel, TUI Cruises, PARKEN & MEER)', done: false },
+                        { id: 'pk-3', text: 'Merino-Unterwäsche & Zwiebellook für Norwegen', done: false },
+                        { id: 'pk-4', text: 'Warme Winterjacke, Mütze, Schal & Handschuhe', done: false },
+                        { id: 'pk-5', text: 'Warme, rutschfeste Winterstiefel (Lowa)', done: false },
+                        { id: 'pk-6', text: 'Badekleidung für Sauna & Pool an Bord', done: false },
+                        { id: 'pk-7', text: 'Reiseapotheke & persönliche Medikamente', done: false },
+                        { id: 'pk-8', text: 'Betreuung & Futter für unsere 3 Katzen organisieren', done: false }
+                    ],
+                    notes: '• Hotel Vorübernachtung (14.–16.12.): unique by ATLANTIC Hotels Kiel\n• Parken & Shuttle (ab 16.12.): PARKEN & MEER Kiel\n• Route: Kiel -> Norwegens Fjordwelten -> Bremerhaven (23.12.)\n• Tipp: Kreditkarte / Apple Pay für Norwegen (dort wird fast alles bargeldlos bezahlt).'
+                }
+            }
+        };
+
+        let appState = {};
+        let lastAiRawText = '';
+
+        // --- STORAGE HELPERS ---
+        function loadState() {
+            try {
+                const saved = localStorage.getItem('nordic_cruise_dashboard_v1');
+                if (saved) {
+                    appState = JSON.parse(saved);
+                } else {
+                    appState = JSON.parse(JSON.stringify(DEFAULT_DATA));
+                    saveState();
+                }
+            } catch (e) {
+                appState = JSON.parse(JSON.stringify(DEFAULT_DATA));
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem('nordic_cruise_dashboard_v1', JSON.stringify(appState));
+            } catch (e) {
+                showToast('Speichern im Browser nicht möglich.', 'error');
+            }
+        }
+
+        function getActiveTrip() {
+            return appState.trips[appState.activeTripId] || Object.values(appState.trips)[0];
+        }
+
+        // --- UI TOAST NOTIFICATION ---
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const bgClass = type === 'error' ? 'bg-rose-600 text-white' : 'bg-nordic-900 text-white';
+            toast.className = `${bgClass} px-4 py-3 rounded-2xl shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2 transition-all duration-300 transform translate-y-2 opacity-0`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // --- RENDER FUNCTIONS ---
+        function renderAll() {
+            const trip = getActiveTrip();
+            if (!trip) return;
+
+            // Render Trip Selector
+            const selector = document.getElementById('tripSelector');
+            selector.innerHTML = Object.values(appState.trips).map(t =>
+                `<option value="${t.id}" ${t.id === trip.id ? 'selected' : ''} class="text-slate-900">${escapeHtml(t.name)}</option>`
+            ).join('');
+
+            document.getElementById('tripSubtitle').innerHTML = `
+                <i data-lucide="ship" class="w-4 h-4 text-nordic-200 shrink-0"></i>
+                <span>${escapeHtml(trip.subtitle || '')}</span>
+            `;
+
+            // Dates & KPIs
+            document.getElementById('startDateInput').value = trip.startDate;
+            document.getElementById('endDateInput').value = trip.endDate;
+            updateKpiTiles(trip);
+
+            // Itinerary
+            renderItinerary(trip);
+
+            // Packlist
+            renderPacklist(trip);
+
+            // Notes
+            document.getElementById('tripNotesArea').value = trip.notes || '';
+
+            // API Key status
+            loadApiKeyUI();
+
+            lucide.createIcons();
+        }
+
+        function updateKpiTiles(trip) {
+            const start = new Date(trip.startDate + 'T00:00:00');
+            const end = new Date(trip.endDate + 'T00:00:00');
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            // Countdown
+            const diffStartDays = Math.ceil((start - today) / (1000 * 60 * 60 * 24));
+            const countdownEl = document.getElementById('countdownValue');
+            const countdownSubEl = document.getElementById('countdownSub');
+
+            if (diffStartDays > 1) {
+                countdownEl.textContent = `${diffStartDays} Tage`;
+                countdownSubEl.textContent = `Start am ${formatDateDE(trip.startDate)}`;
+            } else if (diffStartDays === 1) {
+                countdownEl.textContent = 'Morgen!';
+                countdownSubEl.textContent = 'Koffer bereit?';
+            } else if (diffStartDays === 0) {
+                countdownEl.textContent = 'Heute!';
+                countdownSubEl.textContent = 'Gute Reise!';
+            } else if (today <= end) {
+                countdownEl.textContent = 'Läuft! 🚢';
+                countdownSubEl.textContent = 'Genießt euren Urlaub';
+            } else {
+                countdownEl.textContent = 'Beendet';
+                countdownSubEl.textContent = 'Schöne Erinnerungen';
+            }
+
+            // Duration
+            const totalDays = Math.max(1, Math.round((end - start) / (1000 * 60 * 60 * 24)) + 1);
+            const nights = Math.max(0, totalDays - 1);
+            document.getElementById('durationValue').textContent = `${totalDays} Tage`;
+            document.getElementById('durationSub').textContent = `${nights} Übernachtungen`;
+
+            // Pack Progress
+            const totalPack = trip.packlist.length;
+            const donePack = trip.packlist.filter(i => i.done).length;
+            const pct = totalPack > 0 ? Math.round((donePack / totalPack) * 100) : 0;
+            document.getElementById('packProgressText').textContent = `${pct}%`;
+            document.getElementById('packProgressBar').style.width = `${pct}%`;
+            document.getElementById('packCounterBadge').textContent = `${donePack} / ${totalPack}`;
+
+            // Stages Count
+            const totalStages = trip.itinerary.length;
+            const doneStages = trip.itinerary.filter(s => s.done).length;
+            document.getElementById('stagesCountValue').textContent = `${totalStages} Etappen`;
+            document.getElementById('stagesDoneSub').textContent = `${doneStages} erledigt`;
+        }
+
+        function renderItinerary(trip) {
+            const list = document.getElementById('itineraryList');
+            if (!trip.itinerary.length) {
+                list.innerHTML = `<p class="text-sm text-slate-400 text-center py-4">Noch keine Etappen eingetragen.</p>`;
+                return;
+            }
+
+            list.innerHTML = trip.itinerary.map((item) => `
+                <div class="group flex items-start gap-3 p-3.5 rounded-2xl border ${item.done ? 'bg-slate-50/80 border-slate-200/60 opacity-75' : 'bg-white border-slate-200 hover:border-nordic-300'} transition">
+                    <button onclick="toggleStage('${item.id}')" class="mt-0.5 w-5 h-5 rounded-lg border flex items-center justify-center shrink-0 transition ${item.done ? 'bg-nordic-600 border-nordic-600 text-white' : 'border-slate-300 hover:border-nordic-500'}">
+                        ${item.done ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}
+                    </button>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex flex-wrap items-center gap-2 mb-0.5">
+                            <span class="inline-block px-2 py-0.5 rounded-md bg-nordic-50 text-nordic-700 font-semibold text-xs">${escapeHtml(item.date)}</span>
+                            <h3 class="font-bold text-sm sm:text-base text-slate-900 ${item.done ? 'line-through text-slate-500' : ''}">${escapeHtml(item.title)}</h3>
+                        </div>
+                        ${item.detail ? `<p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${escapeHtml(item.detail)}</p>` : ''}
+                    </div>
+                    <button onclick="deleteStage('${item.id}')" title="Löschen" class="opacity-60 sm:opacity-0 group-hover:opacity-100 p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function renderPacklist(trip) {
+            const list = document.getElementById('packList');
+            if (!trip.packlist.length) {
+                list.innerHTML = `<li class="text-sm text-slate-400 text-center py-4">Packliste ist leer.</li>`;
+                return;
+            }
+
+            list.innerHTML = trip.packlist.map(item => `
+                <li class="group flex items-center justify-between gap-2 p-2.5 rounded-xl border ${item.done ? 'bg-emerald-50/40 border-emerald-100' : 'bg-slate-50/70 border-slate-200/70 hover:bg-white'} transition">
+                    <label class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
+                        <input type="checkbox" ${item.done ? 'checked' : ''} onchange="togglePackItem('${item.id}')" class="w-4 h-4 rounded text-emerald-600 border-slate-300 focus:ring-emerald-500 cursor-pointer">
+                        <span class="text-xs sm:text-sm truncate ${item.done ? 'line-through text-slate-400' : 'text-slate-700 font-medium'}">${escapeHtml(item.text)}</span>
+                    </label>
+                    <button onclick="deletePackItem('${item.id}')" class="opacity-60 sm:opacity-0 group-hover:opacity-100 p-1 rounded-lg text-slate-400 hover:text-rose-600 transition">
+                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                    </button>
+                </li>
+            `).join('');
+        }
+
+        // --- INTERACTION HANDLERS ---
+        function updateTripDates() {
+            const trip = getActiveTrip();
+            const start = document.getElementById('startDateInput').value;
+            const end = document.getElementById('endDateInput').value;
+            if (start) trip.startDate = start;
+            if (end) trip.endDate = end;
+            saveState();
+            updateKpiTiles(trip);
+            showToast('Urlaubszeitraum aktualisiert!');
+        }
+
+        function switchTrip(tripId) {
+            if (appState.trips[tripId]) {
+                appState.activeTripId = tripId;
+                saveState();
+                renderAll();
+            }
+        }
+
+        function toggleStage(stageId) {
+            const trip = getActiveTrip();
+            const stage = trip.itinerary.find(s => s.id === stageId);
+            if (stage) {
+                stage.done = !stage.done;
+                saveState();
+                renderAll();
+            }
+        }
+
+        function addItineraryItem(e) {
+            e.preventDefault();
+            const dateInput = document.getElementById('newStageDate');
+            const titleInput = document.getElementById('newStageTitle');
+            const trip = getActiveTrip();
+
+            trip.itinerary.push({
+                id: 'st-' + Date.now(),
+                date: dateInput.value.trim(),
+                title: titleInput.value.trim(),
+                detail: '',
+                done: false
+            });
+
+            dateInput.value = '';
+            titleInput.value = '';
+            saveState();
+            renderAll();
+            showToast('Programmpunkt hinzugefügt!');
+        }
+
+        function deleteStage(stageId) {
+            const trip = getActiveTrip();
+            trip.itinerary = trip.itinerary.filter(s => s.id !== stageId);
+            saveState();
+            renderAll();
+        }
+
+        function togglePackItem(itemId) {
+            const trip = getActiveTrip();
+            const item = trip.packlist.find(i => i.id === itemId);
+            if (item) {
+                item.done = !item.done;
+                saveState();
+                renderAll();
+            }
+        }
+
+        function addPackItem(e) {
+            e.preventDefault();
+            const input = document.getElementById('newPackItemInput');
+            const text = input.value.trim();
+            if (!text) return;
+
+            const trip = getActiveTrip();
+            trip.packlist.unshift({
+                id: 'pk-' + Date.now(),
+                text,
+                done: false
+            });
+            input.value = '';
+            saveState();
+            renderAll();
+            showToast('Zur Packliste hinzugefügt!');
+        }
+
+        function deletePackItem(itemId) {
+            const trip = getActiveTrip();
+            trip.packlist = trip.packlist.filter(i => i.id !== itemId);
+            saveState();
+            renderAll();
+        }
+
+        function saveNotes() {
+            const trip = getActiveTrip();
+            trip.notes = document.getElementById('tripNotesArea').value;
+            saveState();
+        }
+
+        // --- NEW TRIP MODAL ---
+        function openNewTripModal() {
+            const modal = document.getElementById('newTripModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeNewTripModal() {
+            const modal = document.getElementById('newTripModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function createNewTrip(e) {
+            e.preventDefault();
+            const name = document.getElementById('modalTripName').value.trim();
+            const sub = document.getElementById('modalTripSub').value.trim();
+            const start = document.getElementById('modalTripStart').value;
+            const end = document.getElementById('modalTripEnd').value;
+
+            const id = 'trip-' + Date.now();
+            appState.trips[id] = {
+                id,
+                name,
+                subtitle: sub || `${formatDateDE(start)} bis ${formatDateDE(end)}`,
+                startDate: start,
+                endDate: end,
+                itinerary: [
+                    { id: 'st-' + Date.now(), date: formatDateDE(start), title: 'Anreise & Urlaubsstart', detail: '', done: false }
+                ],
+                packlist: [
+                    { id: 'pk-' + Date.now(), text: 'Reisedokumente & Ausweise', done: false }
+                ],
+                notes: ''
+            };
+            appState.activeTripId = id;
+            saveState();
+            closeNewTripModal();
+            renderAll();
+            showToast(`Urlaub „${name}“ angelegt!`);
+        }
+
+        // --- GEMINI API INTEGRATION ---
+        function toggleApiKeyDrawer() {
+            const drawer = document.getElementById('apiKeyDrawer');
+            drawer.classList.toggle('hidden');
+        }
+
+        function loadApiKeyUI() {
+            const key = localStorage.getItem('gemini_api_key') || '';
+            const model = localStorage.getItem('gemini_model') || 'gemini-3.5-flash-lite';
+            document.getElementById('geminiApiKey').value = key;
+            document.getElementById('geminiModelSelect').value = model;
+
+            const badge = document.getElementById('apiKeyStatusBadge');
+            if (key) {
+                badge.textContent = 'Key aktiv ✓';
+            } else {
+                badge.textContent = 'API-Key eintragen';
+                document.getElementById('apiKeyDrawer').classList.remove('hidden');
+            }
+        }
+
+        function saveApiSettings(closeAfter = false) {
+            const key = document.getElementById('geminiApiKey').value.trim();
+            const model = document.getElementById('geminiModelSelect').value;
+            localStorage.setItem('gemini_api_key', key);
+            localStorage.setItem('gemini_model', model);
+            loadApiKeyUI();
+            if (closeAfter) {
+                document.getElementById('apiKeyDrawer').classList.add('hidden');
+                showToast('Gemini API-Key lokal gespeichert!');
+            }
+        }
+
+        function runQuickPrompt(type) {
+            const trip = getActiveTrip();
+            const prompts = {
+                christmas: `Welche schönen Weihnachtsmärkte finden exakt in unserem Reisezeitraum (${formatDateDE(trip.startDate)} bis ${formatDateDE(trip.endDate)}) auf unserer Route statt (insbesondere in Kiel vom 14.–16.12., in Oslo, Bergen, Kristiansand/Stavanger sowie rund um Bremerhaven)? Bitte nenne konkrete Orte, Atmosphäre und Besonderheiten.`,
+                excursions: `Gib uns die besten Ausflugs- und Sightseeing-Tipps auf eigene Faust für unsere Kreuzfahrt „${trip.name}“ (${formatDateDE(trip.startDate)} bis ${formatDateDE(trip.endDate)}) mit Fokus auf winterliche Highlights, kurze Wege ab Hafen und tolle Fotospots.`,
+                weather: `Wie ist das typische Wetter und die Tageslichtdauer Mitte Dezember in Kiel und den norwegischen Fjordhäfen (Oslo, Bergen, Stavanger)? Was sollten wir unbedingt noch auf unsere Packliste setzen?`,
+                kiel: `Wir haben vom 14.12. bis 16.12.2026 zwei Vorübernachtungen im unique by ATLANTIC Hotels Kiel, bevor es auf die Mein Schiff 3 geht. Was können wir in diesen zwei Tagen in Kiel entspannt unternehmen, wo gut essen und welche Weihnachtsmärkte lohnen sich?`
+            };
+            document.getElementById('aiPromptInput').value = prompts[type] || '';
+            askGemini();
+        }
+
+        async function askGemini() {
+            const apiKey = (localStorage.getItem('gemini_api_key') || document.getElementById('geminiApiKey').value).trim();
+            const model = document.getElementById('geminiModelSelect').value || 'gemini-3.5-flash-lite';
+            const userQuestion = document.getElementById('aiPromptInput').value.trim();
+
+            if (!apiKey) {
+                document.getElementById('apiKeyDrawer').classList.remove('hidden');
+                showToast('Bitte trage zuerst deinen Gemini API-Key ein!', 'error');
+                return;
+            }
+            if (!userQuestion) {
+                showToast('Bitte gib eine Frage ein oder wähle einen Schnell-Button.', 'error');
+                return;
+            }
+
+            const trip = getActiveTrip();
+            const itinerarySummary = trip.itinerary.map(s => `${s.date}: ${s.title}`).join('; ');
+
+            const fullPrompt = `Du bist ein hilfreicher, praxisnaher Reiseplaner-Assistent.
+Aktueller Urlaub des Nutzers: "${trip.name}" (${trip.subtitle})
+Reisezeitraum: ${formatDateDE(trip.startDate)} bis ${formatDateDE(trip.endDate)}
+Geplante Etappen: ${itinerarySummary}
+
+Frage des Nutzers:
+${userQuestion}
+
+Antworte übersichtlich auf Deutsch mit klaren Überschriften, Stichpunkten und konkreten Empfehlungen.`;
+
+            const btn = document.getElementById('askGeminiBtn');
+            const wrapper = document.getElementById('aiResponseWrapper');
+            const content = document.getElementById('aiResponseContent');
+
+            btn.disabled = true;
+            wrapper.classList.remove('hidden');
+            content.innerHTML = `<div class="flex items-center gap-2 text-nordic-700 py-4"><i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i><span>Gemini recherchiert & plant für euch...</span></div>`;
+            lucide.createIcons();
+
+            try {
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: fullPrompt }] }]
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    const errMsg = data?.error?.message || `HTTP-Fehler ${response.status}`;
+                    throw new Error(errMsg);
+                }
+
+                const replyText = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Keine Antwort erhalten.';
+                lastAiRawText = replyText;
+                content.innerHTML = renderSimpleMarkdown(replyText);
+            } catch (err) {
+                content.innerHTML = `<div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs sm:text-sm">
+                    <strong>Fehler bei der Anfrage:</strong> ${escapeHtml(err.message)}<br>
+                    <span class="text-xs text-rose-600 mt-1 block">Tipp: Prüfe oben unter „API-Key“ deinen Schlüssel oder wechsle das Modell (z. B. gemini-3.5-flash-lite).</span>
+                </div>`;
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function saveAiResponseToNotes() {
+            if (!lastAiRawText) return;
+            const trip = getActiveTrip();
+            const timestamp = new Date().toLocaleDateString('de-DE');
+            trip.notes = (trip.notes ? trip.notes + '\n\n' : '') + `--- Gemini Tipp (${timestamp}) ---\n` + lastAiRawText;
+            saveState();
+            document.getElementById('tripNotesArea').value = trip.notes;
+            showToast('Geminis Antwort in deinen Reise-Notizen gespeichert!');
+        }
+
+        // --- UTILITIES ---
+        function formatDateDE(isoDate) {
+            if (!isoDate) return '';
+            const [y, m, d] = isoDate.split('-');
+            return `${d}.${m}.${y}`;
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function renderSimpleMarkdown(md) {
+            let html = escapeHtml(md);
+            // Headers
+            html = html.replace(/^### (.*$)/gim, '<h3>$1</h3>');
+            html = html.replace(/^## (.*$)/gim, '<h2>$1</h2>');
+            html = html.replace(/^# (.*$)/gim, '<h1>$1</h1>');
+            // Bold & Italic
+            html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+            html = html.replace(/\*(.*?)\*/g, '<em>$1</em>');
+            // Bullet lists
+            html = html.replace(/^\s*[\*\-]\s+(.*)$/gim, '<li>$1</li>');
+            html = html.replace(/(<li>.*<\/li>)/s, '<ul>$1</ul>');
+            // Paragraphs / Line breaks
+            html = html.replace(/\n\n/g, '</p><p>');
+            html = html.replace(/\n/g, '<br>');
+            return `<p>${html}</p>`;
+        }
+
+        // --- BOOTSTRAP ---
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            renderAll();
+        });
+    </script>
+</body>
+</html>
+```
