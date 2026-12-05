@@ -5,669 +5,113 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#070d1f" />
   <title>Mein Schiff 3 • Norwegens Fjordwelten 2026</title>
-  <style>
-    :root {
-      --bg-deep: #070d1f;
-      --bg-surface: #0f1933;
-      --bg-card: #162447;
-      --bg-card-alt: #1b2c54;
-      --accent: #38bdf8;
-      --accent-2: #818cf8;
-      --accent-glow: rgba(56, 189, 248, 0.25);
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-      --border: rgba(255, 255, 255, 0.09);
-      --success: #10b981;
-      --warning: #f59e0b;
-      --danger: #ef4444;
-      --radius: 18px;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    body {
-      background: radial-gradient(circle at top right, #11224d 0%, var(--bg-deep) 55%);
-      color: var(--text-main);
-      min-height: 100vh;
-      padding-bottom: 105px;
-      line-height: 1.45;
-    }
-
-    /* Sticky Top Bar */
-    .top-bar {
-      position: sticky;
-      top: 0;
-      z-index: 50;
-      background: rgba(7, 13, 31, 0.88);
-      backdrop-filter: blur(14px);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .brand-badge {
-      width: 36px;
-      height: 36px;
-      border-radius: 11px;
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.15rem;
-      box-shadow: 0 4px 14px var(--accent-glow);
-    }
-
-    .brand-text h1 {
-      font-size: 1.02rem;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-    }
-
-    .brand-text p {
-      font-size: 0.74rem;
-      color: var(--text-muted);
-    }
-
-    .top-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .pill-btn {
-      background: var(--bg-surface);
-      color: var(--text-main);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 7px 12px;
-      font-size: 0.8rem;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .pill-btn:active {
-      transform: scale(0.96);
-    }
-
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--danger);
-    }
-
-    .dot.ok {
-      background: var(--success);
-      box-shadow: 0 0 8px var(--success);
-    }
-
-    /* Main Container */
-    .shell {
-      max-width: 960px;
-      margin: 0 auto;
-      padding: 14px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    /* Builder Control Tile */
-    .builder-tile {
-      background: linear-gradient(145deg, rgba(22, 36, 71, 0.95), rgba(15, 25, 51, 0.98));
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      border-radius: var(--radius);
-      padding: 14px;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.3);
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .builder-tile-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    .builder-tile-title {
-      font-size: 0.84rem;
-      font-weight: 700;
-      color: var(--accent);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .model-tag {
-      font-size: 0.72rem;
-      background: rgba(56, 189, 248, 0.12);
-      border: 1px solid rgba(56, 189, 248, 0.28);
-      color: var(--text-main);
-      padding: 2px 8px;
-      border-radius: 999px;
-    }
-
-    .builder-controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .ctrl-btn {
-      background: rgba(7, 13, 31, 0.65);
-      border: 1px solid var(--border);
-      color: var(--text-main);
-      border-radius: 11px;
-      padding: 8px 11px;
-      font-size: 0.8rem;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-
-    .ctrl-btn:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-    }
-
-    .ctrl-btn:active:not(:disabled) {
-      transform: scale(0.97);
-      border-color: var(--accent);
-    }
-
-    .snapshots-bar {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      overflow-x: auto;
-      padding-top: 2px;
-      scrollbar-width: none;
-    }
-
-    .snapshots-bar::-webkit-scrollbar {
-      display: none;
-    }
-
-    .snap-chip {
-      background: rgba(129, 140, 248, 0.14);
-      border: 1px solid rgba(129, 140, 248, 0.35);
-      color: var(--text-main);
-      border-radius: 999px;
-      padding: 4px 10px;
-      font-size: 0.74rem;
-      white-space: nowrap;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .snap-del {
-      color: var(--text-muted);
-      font-weight: 700;
-    }
-
-    /* Live App Canvas (AI-generierbares UI) */
-    #liveAppCanvas {
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    /* Standard-Design-Klassen für die erste Vorschau & KI-Erweiterungen */
-    .hero-banner {
-      background: linear-gradient(135deg, #172a57 0%, #0f1d3d 100%);
-      border: 1px solid rgba(56, 189, 248, 0.25);
-      border-radius: var(--radius);
-      padding: 18px;
-      position: relative;
-      overflow: hidden;
-    }
-
-    .hero-tag {
-      display: inline-block;
-      font-size: 0.72rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--accent);
-      background: rgba(56, 189, 248, 0.14);
-      padding: 4px 10px;
-      border-radius: 999px;
-      margin-bottom: 8px;
-    }
-
-    .hero-banner h2 {
-      font-size: 1.3rem;
-      font-weight: 800;
-      margin-bottom: 4px;
-    }
-
-    .hero-banner p {
-      font-size: 0.86rem;
-      color: var(--text-muted);
-    }
-
-    .kpi-strip {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin-top: 14px;
-    }
-
-    .kpi-box {
-      background: rgba(7, 13, 31, 0.55);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px;
-      text-align: center;
-    }
-
-    .kpi-val {
-      font-size: 1.05rem;
-      font-weight: 800;
-      color: var(--accent);
-    }
-
-    .kpi-lbl {
-      font-size: 0.72rem;
-      color: var(--text-muted);
-    }
-
-    .cards-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 14px;
-    }
-
-    .card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .card.wide {
-      grid-column: 1 / -1;
-    }
-
-    .card-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 9px;
-    }
-
-    .card-head h3 {
-      font-size: 1rem;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .timeline {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      position: relative;
-      padding-left: 14px;
-      border-left: 2px solid rgba(56, 189, 248, 0.35);
-    }
-
-    .tl-item {
-      background: rgba(7, 13, 31, 0.45);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 11px 12px;
-      position: relative;
-    }
-
-    .tl-item::before {
-      content: "";
-      position: absolute;
-      left: -20px;
-      top: 15px;
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: var(--accent);
-      box-shadow: 0 0 8px var(--accent);
-    }
-
-    .tl-date {
-      font-size: 0.75rem;
-      font-weight: 700;
-      color: var(--accent);
-    }
-
-    .tl-title {
-      font-size: 0.94rem;
-      font-weight: 700;
-      margin-top: 2px;
-    }
-
-    .tl-desc {
-      font-size: 0.82rem;
-      color: var(--text-muted);
-      margin-top: 3px;
-    }
-
-    .chk-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .chk-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      background: rgba(7, 13, 31, 0.42);
-      border: 1px solid var(--border);
-      padding: 9px 11px;
-      border-radius: 11px;
-      font-size: 0.88rem;
-      cursor: pointer;
-    }
-
-    .chk-row input[type="checkbox"] {
-      width: 18px;
-      height: 18px;
-      accent-color: var(--accent);
-    }
-
-    .chk-row.checked span {
-      text-decoration: line-through;
-      color: var(--text-muted);
-    }
-
-    .cost-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 8px 11px;
-      background: rgba(7, 13, 31, 0.42);
-      border-radius: 10px;
-      font-size: 0.88rem;
-    }
-
-    /* Floating Gemini Button Bottom Center */
-    .fab-wrap {
-      position: fixed;
-      bottom: 18px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 80;
-    }
-
-    .gemini-fab {
-      background: linear-gradient(135deg, #2563eb, #38bdf8, #818cf8);
-      color: #fff;
-      border: none;
-      border-radius: 999px;
-      padding: 13px 22px;
-      font-size: 0.95rem;
-      font-weight: 800;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      box-shadow: 0 10px 30px rgba(37, 99, 235, 0.55);
-      transition: transform 0.15s ease;
-    }
-
-    .gemini-fab:active {
-      transform: scale(0.95);
-    }
-
-    /* Prompt Sheet & Modals */
-    .backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(3, 7, 18, 0.78);
-      backdrop-filter: blur(6px);
-      z-index: 120;
-      display: none;
-      align-items: flex-end;
-      justify-content: center;
-    }
-
-    .backdrop.center {
-      align-items: center;
-      padding: 16px;
-    }
-
-    .backdrop.open {
-      display: flex;
-    }
-
-    .sheet {
-      background: var(--bg-surface);
-      border-top: 1px solid rgba(56, 189, 248, 0.35);
-      border-radius: 24px 24px 0 0;
-      width: 100%;
-      max-width: 680px;
-      padding: 18px 18px 26px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.5);
-      animation: slideUp 0.2s ease-out;
-    }
-
-    .modal-box {
-      background: var(--bg-surface);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      width: 100%;
-      max-width: 460px;
-      padding: 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 13px;
-      max-height: 90vh;
-      overflow-y: auto;
-    }
-
-    @keyframes slideUp {
-      from { transform: translateY(30px); opacity: 0; }
-      to { transform: translateY(0); opacity: 1; }
-    }
-
-    .sheet-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .sheet-head h2 {
-      font-size: 1.05rem;
-      font-weight: 800;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    textarea, input[type="text"], input[type="password"] {
-      width: 100%;
-      background: var(--bg-deep);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      color: var(--text-main);
-      padding: 11px 13px;
-      font-size: 0.94rem;
-    }
-
-    textarea:focus, input:focus {
-      outline: none;
-      border-color: var(--accent);
-    }
-
-    .prompt-chips {
-      display: flex;
-      gap: 7px;
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
-
-    .prompt-chips::-webkit-scrollbar {
-      display: none;
-    }
-
-    .p-chip {
-      background: rgba(56, 189, 248, 0.12);
-      border: 1px solid rgba(56, 189, 248, 0.3);
-      color: var(--text-main);
-      border-radius: 999px;
-      padding: 6px 12px;
-      font-size: 0.77rem;
-      white-space: nowrap;
-      cursor: pointer;
-    }
-
-    .primary-btn {
-      background: linear-gradient(135deg, #2563eb, #38bdf8);
-      color: #fff;
-      border: none;
-      border-radius: 12px;
-      padding: 12px 18px;
-      font-size: 0.95rem;
-      font-weight: 700;
-      cursor: pointer;
-      width: 100%;
-    }
-
-    .primary-btn:disabled {
-      opacity: 0.55;
-      cursor: not-allowed;
-    }
-
-    .field-lbl {
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      font-weight: 600;
-      margin-bottom: 4px;
-      display: block;
-    }
-
-    .toast {
-      position: fixed;
-      top: 72px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: #0f172a;
-      color: #fff;
-      border: 1px solid var(--accent);
-      padding: 10px 16px;
-      border-radius: 999px;
-      font-size: 0.84rem;
-      font-weight: 600;
-      z-index: 200;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.25s ease;
-      max-width: 92vw;
-      text-align: center;
-    }
-
-    .toast.show {
-      opacity: 1;
-    }
-  </style>
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
 
-  <!-- Top Navigation -->
-  <header class="top-bar">
-    <div class="brand">
-      <div class="brand-badge">🚢</div>
-      <div class="brand-text">
-        <h1>Norwegens Fjordwelten</h1>
-        <p>Mein Schiff 3 • 14. – 23. Dez 2026</p>
+  <!-- ========================================================= -->
+  <!-- SEITE 1: HAUPT-APP (URLAUBSPLANER)                        -->
+  <!-- ========================================================= -->
+  <div id="pagePlanner">
+    <!-- Top Navigation -->
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-badge">🚢</div>
+        <div class="brand-text">
+          <h1>Norwegens Fjordwelten</h1>
+          <p>Mein Schiff 3 • 14. – 23. Dez 2026</p>
+        </div>
       </div>
-    </div>
-    <div class="top-actions">
-      <button class="pill-btn" onclick="openSetup()">
-        <span id="statusDot" class="dot"></span>
-        <span>Setup</span>
-      </button>
-    </div>
-  </header>
+      <div class="top-actions">
+        <button class="pill-btn" onclick="openSetup()">
+          <span id="statusDot" class="dot"></span>
+          <span>Setup</span>
+        </button>
+      </div>
+    </header>
 
-  <main class="shell">
-    <!-- Extra Builder-Kachel mit Rückgängig & Speicherpunkten -->
-    <section class="builder-tile">
-      <div class="builder-tile-head">
-        <span class="builder-tile-title">🛠️ Live-Builder, Rückgängig & Speicherpunkte</span>
-        <span id="modelBadge" class="model-tag">gemini-3.8-flash</span>
+    <main class="shell">
+      <!-- Kompakte Leiste zum Öffnen der eigenen Builder-Seite -->
+      <div class="builder-mini-bar" onclick="openBuilderPage()">
+        <div class="mini-bar-left">
+          <span>🛠️ <strong>Live-Builder & Gemini Chat</strong></span>
+          <span id="modelBadge" class="model-tag">gemini-4-hydrogen</span>
+        </div>
+        <span class="mini-bar-link">Öffnen →</span>
       </div>
+
+      <!-- Dynamischer Live-UI-Bereich (wird von Gemini gesteuert & gespeichert) -->
+      <div id="liveAppCanvas"></div>
+    </main>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- SEITE 2: EIGENE BUILDER- & CLAUDE-CODE-CHAT-SEITE         -->
+  <!-- ========================================================= -->
+  <div id="pageBuilder" class="builder-page" style="display: none;">
+    <!-- Topbar mit Zurück-Button -->
+    <div class="builder-topbar">
+      <button class="ctrl-btn" onclick="closeBuilderPage()">← Zurück</button>
+      <div class="topbar-title">Live-Builder</div>
+      <button class="ctrl-btn" onclick="toggleFileExplorer()">📁 Dateien</button>
+    </div>
+
+    <!-- Ausklappbarer Datei-Explorer (Claude-Code-Stil) -->
+    <div id="fileExplorerDrawer" class="file-explorer" style="display: none;">
+      <div class="explorer-header">EXPLORER • MEIN-SCHIFF-3-APP</div>
+      <div class="explorer-list">
+        <div class="explorer-item" onclick="inspectProjectFile('index.html')"><span>📄</span> index.html</div>
+        <div class="explorer-item" onclick="inspectProjectFile('style.css')"><span>🎨</span> style.css</div>
+        <div class="explorer-item" onclick="inspectProjectFile('planner.js')"><span>⚙️</span> planner.js</div>
+        <div class="explorer-item" onclick="inspectProjectFile('builder.js')"><span>🤖</span> builder.js</div>
+        <div class="explorer-item highlight" onclick="inspectProjectFile('liveAppCanvas')"><span>✨</span> liveAppCanvas (Aktiver DOM)</div>
+      </div>
+    </div>
+
+    <!-- Speicherpunkte & Rückgängig -->
+    <div class="builder-checkpoints-panel">
       <div class="builder-controls">
-        <button id="undoBtn" class="ctrl-btn" onclick="undoLastChange()" disabled>↩️ Rückgängig (<span id="undoCount">0</span>)</button>
+        <button id="undoBtn" class="ctrl-btn" onclick="undoLastChange()" disabled>
+          ↩️ Rückgängig (<span id="undoCount">0</span>)
+        </button>
         <button class="ctrl-btn" onclick="createSnapshot()">📌 Speicherpunkt setzen</button>
-        <button class="ctrl-btn" onclick="openPromptSheet()">✨ Jetzt bauen</button>
       </div>
       <div id="snapshotsBar" class="snapshots-bar"></div>
-    </section>
+    </div>
 
-    <!-- Dynamischer Live-UI-Bereich (wird von Gemini komplett gesteuert & gespeichert) -->
-    <div id="liveAppCanvas"></div>
-  </main>
-
-  <!-- Schwebender Gemini-Button unten mittig -->
-  <div class="fab-wrap">
-    <button class="gemini-fab" onclick="openPromptSheet()">
-      <span>✨</span>
-      <span>Gemini Bauen</span>
-    </button>
-  </div>
-
-  <!-- Gemini Schnell-Prompt Bottom-Sheet -->
-  <div id="promptBackdrop" class="backdrop" onclick="if(event.target===this) closePromptSheet()">
-    <div class="sheet">
-      <div class="sheet-head">
-        <h2>✨ Was soll Gemini an der App bauen?</h2>
-        <button class="pill-btn" onclick="closePromptSheet()">✕</button>
+    <!-- Vollbild-Chat & Agenten-Timeline -->
+    <div id="builderChatFeed" class="builder-chat-feed">
+      <div class="chat-msg ai">
+        <div class="msg-meta">Gemini • Diskussions- & Planungsmodus</div>
+        <div>
+          Was möchtest du an der App ändern oder neu einbauen? Wir können hier erst ganz in Ruhe schreiben, Ideen planen oder einen Screenshot besprechen – erst wenn du unten auf <strong>„✨ Plan jetzt Live bauen“</strong> tippst, wird der Code umgebaut.
+        </div>
       </div>
-      <textarea id="builderPrompt" rows="3" placeholder="Beschreibe jede beliebige Änderung, neues Design oder eigenes Widget (z. B. ‚Baue einen Live-Countdown bis zum 16. Dez, einen Währungsrechner NOK ↔ EUR und Tages-Tabs für die Häfen‘)..."></textarea>
-      <div class="prompt-chips">
-        <button class="p-chip" onclick="fillPrompt('Baue oben unter dem Banner einen Live-Countdown bis zum 16. Dezember 2026 (Einschiffung Kiel) und einen interaktiven Währungsrechner NOK zu Euro ein.')">⏳ Countdown + NOK-Rechner</button>
-        <button class="p-chip" onclick="fillPrompt('Ergänze eine eigene interaktive Kachel für die Landgänge & Weihnachtsmärkte in Kiel und den norwegischen Häfen mit Tipps zu Gløgg, Zimtschnecken und früher Dämmerung.')">🎄 Weihnachtsmarkt-Guide</button>
-        <button class="p-chip" onclick="fillPrompt('Füge oben in der Packliste einen automatischen Fortschrittsbalken in Prozent ein, der sich beim Abhaken aktualisiert.')">📊 Pack-Fortschritt</button>
-        <button class="p-chip" onclick="fillPrompt('Ändere das komplette Farbschema der Seite auf ein edles Polarlicht-Smaragdgrün mit dunklem Nachthimmel.')">🌌 Polarlicht-Look</button>
+    </div>
+
+    <!-- Fixierte Eingabeleiste unten -->
+    <div class="builder-dock">
+      <div id="attachedImagePreview" class="image-preview-bar" style="display: none;">
+        <span id="attachedImageName">📷 screenshot.png</span>
+        <button class="snap-del" onclick="clearAttachedImage()">✕</button>
       </div>
-      <button id="executeBuildBtn" class="primary-btn" onclick="executeLiveBuild()">✨ App jetzt live umbauen</button>
+
+      <div class="chat-input-row">
+        <button class="icon-btn" title="Screenshot anhängen" onclick="document.getElementById('chatImageInput').click()">📷</button>
+        <input type="file" id="chatImageInput" accept="image/*" style="display: none;" onchange="handleImageUpload(event)" />
+        <textarea id="chatDiscussInput" rows="1" placeholder="Idee schreiben oder Frage stellen..." onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); sendDiscussionMessage(); }"></textarea>
+        <button id="sendChatBtn" class="icon-btn send" onclick="sendDiscussionMessage()">➤</button>
+      </div>
+
+      <button id="executeBuildBtn" class="primary-btn build-trigger" onclick="executeLiveBuildFromChat()">
+        ✨ Besprochenen Plan jetzt Live bauen
+      </button>
     </div>
   </div>
 
-  <!-- Setup & Backup Modal -->
+  <!-- ========================================================= -->
+  <!-- SETUP & BACKUP MODAL                                      -->
+  <!-- ========================================================= -->
   <div id="setupBackdrop" class="backdrop center" onclick="if(event.target===this) closeSetup()">
     <div class="modal-box">
       <div class="sheet-head">
@@ -682,7 +126,7 @@
 
       <div>
         <label class="field-lbl" for="modelField">Gemini Modell-ID</label>
-        <input type="text" id="modelField" placeholder="gemini-3.8-flash" />
+        <input type="text" id="modelField" placeholder="gemini-4-hydrogen" />
       </div>
 
       <hr style="border:none; border-top:1px solid var(--border);" />
@@ -697,7 +141,9 @@
       </div>
 
       <div>
-        <button class="ctrl-btn" style="color:var(--danger); width:100%; justify-content:center;" onclick="resetInitialView()">⚠️ Auf ursprüngliche Kiel–Bremerhaven-Vorschau zurücksetzen</button>
+        <button class="ctrl-btn" style="color:var(--danger); width:100%; justify-content:center;" onclick="resetInitialView()">
+          ⚠️ Auf ursprüngliche Kiel–Bremerhaven-Vorschau zurücksetzen
+        </button>
       </div>
 
       <button class="primary-btn" onclick="saveSetup()">Speichern</button>
@@ -706,415 +152,8 @@
 
   <div id="toast" class="toast"></div>
 
-  <script>
-    const STORAGE_KEY = "ms3_live_code_app_v1";
-
-    const INITIAL_HTML = `
-      <section class="hero-banner">
-        <span class="hero-tag">Winter-Kreuzfahrt • Mein Schiff 3</span>
-        <h2>Norwegens Fjordwelten 2026</h2>
-        <p>Von der Vorübernachtung in Kiel durch die verschneiten Fjorde bis zur Ausschiffung in Bremerhaven.</p>
-        <div class="kpi-strip">
-          <div class="kpi-box">
-            <div class="kpi-val">10 Tage</div>
-            <div class="kpi-lbl">14. – 23. Dez</div>
-          </div>
-          <div class="kpi-box">
-            <div class="kpi-val">Kiel → BHV</div>
-            <div class="kpi-lbl">Start & Ziel</div>
-          </div>
-          <div class="kpi-box">
-            <div class="kpi-val">7 Nächte</div>
-            <div class="kpi-lbl">Mein Schiff 3</div>
-          </div>
-        </div>
-      </section>
-
-      <section class="cards-grid">
-        <article class="card wide">
-          <div class="card-head">
-            <h3>🗺️ Zeitablauf: Kiel bis Bremerhaven</h3>
-            <span style="font-size:0.76rem; color:var(--accent); font-weight:700;">14. – 23. Dez 2026</span>
-          </div>
-          <div class="timeline">
-            <div class="tl-item">
-              <div class="tl-date">14. – 16. Dezember 2026 • Vorprogramm</div>
-              <div class="tl-title">Anreise & 2 Nächte in Kiel</div>
-              <div class="tl-desc">Check-in im <strong>unique by ATLANTIC Hotels Kiel</strong>. Zeit für den Kieler Weihnachtsmarkt (Rathausplatz & Holstenplatz).</div>
-            </div>
-            <div class="tl-item">
-              <div class="tl-date">16. Dezember 2026 • Einschiffung</div>
-              <div class="tl-title">PARKEN & MEER → Mein Schiff 3 (Kiel)</div>
-              <div class="tl-desc">Fahrzeugabgabe bei PARKEN & MEER inkl. Shuttle-Transfer zum Ostseekai. Einschiffung und Auslaufen Richtung Norwegen.</div>
-            </div>
-            <div class="tl-item">
-              <div class="tl-date">17. – 22. Dezember 2026 • Auf See & Häfen</div>
-              <div class="tl-title">Norwegens Fjordwelten im Winter</div>
-              <div class="tl-desc">Seetage im Wellness- & Saunabereich sowie verschneite norwegische Hafenstädte, Julemarked, Gløgg und frühe Polar-Dämmerung.</div>
-            </div>
-            <div class="tl-item">
-              <div class="tl-date">23. Dezember 2026 • Ausschiffung & Rückreise</div>
-              <div class="tl-title">Ankunft Bremerhaven → Rücktransfer Kiel</div>
-              <div class="tl-desc">Ausschiffung in Bremerhaven, organisierter Rücktransfer über PARKEN & MEER zum Pkw in Kiel und Heimreise vor Weihnachten.</div>
-            </div>
-          </div>
-        </article>
-
-        <article class="card">
-          <div class="card-head">
-            <h3>🧳 Winter- & Schiffs-Packliste</h3>
-          </div>
-          <div class="chk-list">
-            <label class="chk-row"><input type="checkbox" onchange="syncCheck(this)"><span>Reisepass / Ausweis & Schiffspass</span></label>
-            <label class="chk-row"><input type="checkbox" onchange="syncCheck(this)"><span>PARKEN & MEER Buchungsunterlagen</span></label>
-            <label class="chk-row"><input type="checkbox" onchange="syncCheck(this)"><span>Lowa Renegade EVO GTX Mid Stiefel</span></label>
-            <label class="chk-row"><input type="checkbox" onchange="syncCheck(this)"><span>Merino-Baselayer & Zwiebellook</span></label>
-            <label class="chk-row"><input type="checkbox" onchange="syncCheck(this)"><span>Grödel / Spikes & Powerbank</span></label>
-            <label class="chk-row"><input type="checkbox" onchange="syncCheck(this)"><span>Badesachen für Sauna & Innenpool</span></label>
-          </div>
-        </article>
-
-        <article class="card">
-          <div class="card-head">
-            <h3>🐾 Zuhause & Katzen-Check</h3>
-          </div>
-          <div class="chk-list">
-            <label class="chk-row"><input type="checkbox" onchange="syncCheck(this)"><span>Futter- & Streuvorrat für beide Katzen</span></label>
-            <label class="chk-row"><input type="checkbox" onchange="syncCheck(this)"><span>Schlüssel & Notfallnummern an Schwiegermutter</span></label>
-            <label class="chk-row"><input type="checkbox" onchange="syncCheck(this)"><span>Edilkamin Pelletöfen & Heizung prüfen</span></label>
-          </div>
-          <div class="card-head" style="margin-top:6px;">
-            <h3>💶 Eckdaten Reisekasse</h3>
-          </div>
-          <div class="cost-row"><span>Hotel Kiel (2 Nächte)</span><strong>ca. 260 €</strong></div>
-          <div class="cost-row"><span>PARKEN & MEER + Transfer</span><strong>119 €</strong></div>
-          <div class="cost-row"><span>Weihnachtsmärkte & Landgänge</span><strong>320 €</strong></div>
-        </article>
-      </section>
-    `;
-
-    let state = loadAppState();
-
-    function loadAppState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) {
-          return {
-            apiKey: "",
-            model: "gemini-3.8-flash",
-            currentHtml: INITIAL_HTML,
-            currentScript: "",
-            history: [],
-            snapshots: []
-          };
-        }
-        const parsed = JSON.parse(raw);
-        return {
-          apiKey: parsed.apiKey || "",
-          model: parsed.model || "gemini-3.8-flash",
-          currentHtml: parsed.currentHtml || INITIAL_HTML,
-          currentScript: parsed.currentScript || "",
-          history: Array.isArray(parsed.history) ? parsed.history : [],
-          snapshots: Array.isArray(parsed.snapshots) ? parsed.snapshots : []
-        };
-      } catch (e) {
-        return {
-          apiKey: "",
-          model: "gemini-3.8-flash",
-          currentHtml: INITIAL_HTML,
-          currentScript: "",
-          history: [],
-          snapshots: []
-        };
-      }
-    }
-
-    function persistState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      updateUIControls();
-    }
-
-    function renderLiveCanvas() {
-      const canvas = document.getElementById("liveAppCanvas");
-      canvas.innerHTML = state.currentHtml;
-
-      // Checkbox-Zustände aus data-checked wiederherstellen
-      canvas.querySelectorAll('input[type="checkbox"]').forEach(cb => {
-        if (cb.getAttribute("data-checked") === "true") {
-          cb.checked = true;
-          cb.closest(".chk-row")?.classList.add("checked");
-        }
-      });
-
-      // Dynamisches KI-Script sicher ausführen, falls vorhanden
-      const oldScript = document.getElementById("dynamicAiScript");
-      if (oldScript) oldScript.remove();
-      if (state.currentScript && state.currentScript.trim()) {
-        try {
-          const s = document.createElement("script");
-          s.id = "dynamicAiScript";
-          s.textContent = state.currentScript;
-          document.body.appendChild(s);
-        } catch (err) {
-          console.error("Script-Fehler:", err);
-        }
-      }
-    }
-
-    function syncCheck(el) {
-      el.setAttribute("data-checked", el.checked ? "true" : "false");
-      const row = el.closest(".chk-row");
-      if (row) row.classList.toggle("checked", el.checked);
-      state.currentHtml = document.getElementById("liveAppCanvas").innerHTML;
-      persistState();
-    }
-
-    function updateUIControls() {
-      const dot = document.getElementById("statusDot");
-      dot.classList.toggle("ok", state.apiKey.trim().length > 10);
-      document.getElementById("modelBadge").textContent = state.model || "gemini-3.8-flash";
-
-      const undoBtn = document.getElementById("undoBtn");
-      document.getElementById("undoCount").textContent = state.history.length;
-      undoBtn.disabled = state.history.length === 0;
-
-      const snapBar = document.getElementById("snapshotsBar");
-      snapBar.innerHTML = "";
-      state.snapshots.forEach((snap, idx) => {
-        const chip = document.createElement("div");
-        chip.className = "snap-chip";
-        chip.innerHTML = `
-          <span onclick="restoreSnapshot(${idx})">🔖 ${escapeHtml(snap.name)}</span>
-          <span class="snap-del" onclick="deleteSnapshot(${idx})">✕</span>
-        `;
-        snapBar.appendChild(chip);
-      });
-    }
-
-    // Undo & Snapshots
-    function pushUndo() {
-      state.history.push({
-        html: document.getElementById("liveAppCanvas").innerHTML,
-        script: state.currentScript
-      });
-      if (state.history.length > 12) state.history.shift();
-    }
-
-    function undoLastChange() {
-      if (state.history.length === 0) return;
-      const prev = state.history.pop();
-      state.currentHtml = prev.html;
-      state.currentScript = prev.script || "";
-      persistState();
-      renderLiveCanvas();
-      toast("Letzte Änderung rückgängig gemacht!");
-    }
-
-    function createSnapshot() {
-      const defaultName = "Stand " + new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
-      const name = prompt("Name für diesen Speicherpunkt:", defaultName);
-      if (!name) return;
-      state.snapshots.push({
-        name: name.trim(),
-        html: document.getElementById("liveAppCanvas").innerHTML,
-        script: state.currentScript
-      });
-      persistState();
-      toast("Speicherpunkt „" + name.trim() + "“ gesetzt!");
-    }
-
-    function restoreSnapshot(idx) {
-      const snap = state.snapshots[idx];
-      if (!snap) return;
-      pushUndo();
-      state.currentHtml = snap.html;
-      state.currentScript = snap.script || "";
-      persistState();
-      renderLiveCanvas();
-      toast("Speicherpunkt „" + snap.name + "“ geladen!");
-    }
-
-    function deleteSnapshot(idx) {
-      state.snapshots.splice(idx, 1);
-      persistState();
-    }
-
-    // Prompt Sheet & Live-Code-Generator
-    function openPromptSheet() {
-      document.getElementById("promptBackdrop").classList.add("open");
-      setTimeout(() => document.getElementById("builderPrompt").focus(), 100);
-    }
-
-    function closePromptSheet() {
-      document.getElementById("promptBackdrop").classList.remove("open");
-    }
-
-    function fillPrompt(txt) {
-      document.getElementById("builderPrompt").value = txt;
-    }
-
-    async function executeLiveBuild() {
-      const userPrompt = document.getElementById("builderPrompt").value.trim();
-      if (!userPrompt) return toast("Bitte beschreibe zuerst, was gebaut werden soll.");
-
-      if (!state.apiKey.trim()) {
-        closePromptSheet();
-        openSetup();
-        return toast("Bitte zuerst deinen Gemini API-Key eintragen!");
-      }
-
-      const btn = document.getElementById("executeBuildBtn");
-      btn.disabled = true;
-      btn.textContent = "⏳ Gemini baut dein UI...";
-
-      const currentDom = document.getElementById("liveAppCanvas").innerHTML;
-
-      const instruction = `
-Du bist ein Senior-Frontend-Entwickler für eine mobile-first Reise-Web-App (Mein Schiff 3 Norwegen-Kreuzfahrt, 14.–23. Dez 2026).
-Du bearbeitest DIREKT den HTML- und JavaScript-Code des Containers #liveAppCanvas.
-
-Verfügbare CSS-Variablen & Klassen der Host-App (nutze sie für konsistentes Design, oder ergänze eigene <style>-Tags im HTML):
---bg-deep: #070d1f; --bg-surface: #0f1933; --bg-card: #162447; --accent: #38bdf8; --accent-2: #818cf8; --text-main: #f8fafc; --text-muted: #94a3b8; --border: rgba(255,255,255,0.09); --radius: 18px;
-Klassen: .hero-banner, .hero-tag, .kpi-strip, .kpi-box, .kpi-val, .kpi-lbl, .cards-grid, .card, .card.wide, .card-head, .timeline, .tl-item, .tl-date, .tl-title, .tl-desc, .chk-list, .chk-row, .cost-row.
-Für Checkboxen nutze onchange="syncCheck(this)", damit der Status automatisch gespeichert wird.
-
-AKTUELLES HTML IN #liveAppCanvas:
-${currentDom}
-
-AKTUELLES ZUSATZ-JAVASCRIPT:
-${state.currentScript}
-
-AUFGABE DES NUTZERS:
-${userPrompt}
-
-ANTWORTE AUSSCHLIESSLICH MIT EINEM GÜLTIGEN JSON-OBJEKT (ohne Markdown-Codeblöcke):
-{
-  "summary": "Kurze deutsche Beschreibung, was gebaut/geändert wurde",
-  "html": "Das vollständige, aktualisierte HTML für #liveAppCanvas (inklusive aller bestehenden Elemente, sofern keine Löschung gewünscht wurde, plus neuer Widgets/Styles)",
-  "script": "Optionaler sauberer JavaScript-Code für interaktive Widgets (z.B. Countdown-Timer, Währungsrechner, Tabs) oder leerer String"
-}
-`;
-
-      try {
-        const model = (state.model || "gemini-3.8-flash").trim();
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(state.apiKey.trim())}`;
-
-        const res = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ role: "user", parts: [{ text: instruction }] }],
-            generationConfig: {
-              temperature: 0.4,
-              responseMimeType: "application/json"
-            }
-          })
-        });
-
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error?.message || "API-Fehler");
-
-        const raw = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
-        const cleaned = raw.replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim();
-        const parsed = JSON.parse(cleaned);
-
-        if (!parsed.html) throw new Error("Keine gültige HTML-Antwort erhalten.");
-
-        pushUndo();
-        state.currentHtml = parsed.html;
-        state.currentScript = parsed.script || "";
-        persistState();
-        renderLiveCanvas();
-
-        document.getElementById("builderPrompt").value = "";
-        closePromptSheet();
-        toast(parsed.summary || "Live-Umbau erfolgreich!");
-      } catch (err) {
-        console.error(err);
-        toast("Fehler: " + err.message);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "✨ App jetzt live umbauen";
-      }
-    }
-
-    // Setup & Backup
-    function openSetup() {
-      document.getElementById("apiKeyField").value = state.apiKey || "";
-      document.getElementById("modelField").value = state.model || "gemini-3.8-flash";
-      document.getElementById("setupBackdrop").classList.add("open");
-    }
-
-    function closeSetup() {
-      document.getElementById("setupBackdrop").classList.remove("open");
-    }
-
-    function saveSetup() {
-      state.apiKey = document.getElementById("apiKeyField").value.trim();
-      state.model = document.getElementById("modelField").value.trim() || "gemini-3.8-flash";
-      persistState();
-      closeSetup();
-      toast("Setup gespeichert!");
-    }
-
-    function downloadBackup() {
-      const exportObj = { ...state, currentHtml: document.getElementById("liveAppCanvas").innerHTML };
-      const blob = new Blob([JSON.stringify(exportObj, null, 2)], { type: "application/json" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `mein-schiff-3-app-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-      toast("App-Backup gespeichert!");
-    }
-
-    function uploadBackup(ev) {
-      const file = ev.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = e => {
-        try {
-          const loaded = JSON.parse(e.target.result);
-          if (!loaded.currentHtml) throw new Error("Ungültige Backup-Datei");
-          const keepKey = state.apiKey;
-          pushUndo();
-          state = { ...state, ...loaded, apiKey: loaded.apiKey || keepKey };
-          persistState();
-          renderLiveCanvas();
-          closeSetup();
-          toast("Backup wiederhergestellt!");
-        } catch (err) {
-          toast("Fehler: " + err.message);
-        }
-      };
-      reader.readAsText(file);
-    }
-
-    function resetInitialView() {
-      if (!confirm("Möchtest du wirklich zur ursprünglichen Kiel–Bremerhaven-Ansicht zurückkehren?")) return;
-      pushUndo();
-      state.currentHtml = INITIAL_HTML;
-      state.currentScript = "";
-      persistState();
-      renderLiveCanvas();
-      closeSetup();
-      toast("Ursprungsansicht wiederhergestellt!");
-    }
-
-    function escapeHtml(s) {
-      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-    }
-
-    function toast(msg) {
-      const el = document.getElementById("toast");
-      el.textContent = msg;
-      el.classList.add("show");
-      clearTimeout(window._t);
-      window._t = setTimeout(() => el.classList.remove("show"), 3500);
-    }
-
-    // Start
-    renderLiveCanvas();
-    updateUIControls();
-  </script>
+  <!-- Skripte in sauberer Reihenfolge laden -->
+  <script src="planner.js"></script>
+  <script src="builder.js"></script>
 </body>
 </html>
