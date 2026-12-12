@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Urlaubsplaner</title>
+<meta name="claude:search" content="Ein Urlaubsplaner für mehrere Reisen: jede Reise als Tagesplan mit Uhrzeiten, Orten, Adressen mit Routenlink, Packliste, Hinweisen und Kostenübersicht. Reisepläne lassen sich als Text einfügen oder von einer KI (Claude oder Gemini mit eigenem API-Schlüssel) erstellen und werden automatisch in Tage und Programmpunkte zerlegt. Modern und ruhig gestaltet: die Hauptseite als Dashboard mit laufendem Countdown bis zur nächsten Reise, Anzahl der geplanten Reisen und allen Reisen als Karten, darunter klare Listen in Weiß mit einer blauen Akzentfarbe, für das Handy gemacht. Auch Reiseplan, Itinerary, Reisetagebuch.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, calm: a modern travel app, quiet and tidy
+   IDEA a clean itinerary: one strong picture on top, then plain lists with clear times
+   PICTURE blue fjord scene with ship across the top (night version in dark mode)
+   COLOUR white, near-black ink, one sea-blue accent
+   TYPE Plus Jakarta Sans throughout
+   LAYOUT picture band, title sheet over it, underline tabs, one column of days with hanging dates and times */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1216);--ink:light-dark(#12161c,#eef1f5);--mut:light-dark(#626b78,#9aa4b2);--ice:light-dark(#f3f5f8,#191e25);--line:light-dark(#e4e8ee,#2a313b);--card:light-dark(#ffffff,#151a20);--red:light-dark(#0b5fd8,#6aa8ff);--blue:light-dark(#0b5fd8,#6aa8ff);--plum:light-dark(#12161c,#eef1f5);--on:light-dark(#ffffff,#0b1220);
+--s1:light-dark(#3d8bf0,#070d1c);--s2:light-dark(#cfe6ff,#1c3560);--sun:light-dark(#ffffff,#f4f1e4);--m1:light-dark(#7fa6d9,#1d3358);--m2:light-dark(#3f6fb0,#12223f);--w1:light-dark(#2a62b8,#10244a);--w2:light-dark(#173f85,#081428);--win:light-dark(#173f85,#ffd57a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:inherit;font-weight:800;letter-spacing:-.025em;margin:0;line-height:1.1;text-wrap:balance}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}
+.band{padding-block:clamp(22px,4vw,44px);padding-left:max(5vw,20px,env(safe-area-inset-left,0px));padding-right:max(5vw,20px,env(safe-area-inset-right,0px))}
+.wrap{max-width:860px;margin:0 auto}
+.scene{position:relative;height:clamp(170px,24vw,260px);overflow:hidden}
+.scene svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.scene .bar{position:relative;padding-top:max(14px,env(safe-area-inset-top,0px));padding-bottom:0}
+.hero{background:var(--bg);margin-top:-24px;position:relative;border-radius:24px 24px 0 0;padding-bottom:10px}
+.bar{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.gh{min-height:44px;padding:0 16px;border-radius:22px;border:0;background:color-mix(in srgb,var(--bg) 88%,transparent);color:var(--ink);font-weight:600;font-size:15px}
+.gh:hover{background:var(--bg)}
+.gh.on{background:var(--ink);color:var(--bg)}
+.btn{min-height:46px;padding:0 20px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:700}
+.btn.pri{background:var(--red);border-color:var(--red);color:var(--on)}
+.btn:hover{filter:brightness(.96)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.hero h1{font-size:clamp(28px,5.2vw,42px)}
+.sub{margin:8px 0 0;color:var(--mut);font-size:16px}
+.cd{display:flex;align-items:baseline;gap:10px;margin-top:18px;flex-wrap:wrap}
+.cd b{font-weight:800;font-size:clamp(26px,5vw,34px);line-height:1.1;letter-spacing:-.025em;white-space:nowrap;color:var(--red)}
+.cd span{color:var(--mut);font-size:15px}
+.route{list-style:none;margin:24px 0 0;padding:6px 0 4px;display:flex;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none}
+.route li{flex:0 0 auto;min-width:92px;scroll-snap-align:start}
+.route button{all:unset;cursor:pointer;display:block;width:100%;padding:0 8px 6px 0}
+.route button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.route .ln{display:block;height:2px;background:var(--line);margin:9px 0 11px;position:relative}
+.route .dt{position:absolute;left:0;top:-5px;width:12px;height:12px;border-radius:50%;background:var(--bg);border:2px solid var(--red)}
+.route li.sea .dt{border-color:var(--mut)}
+.route li.past{opacity:.5}
+.route li.now .dt{background:var(--red);box-shadow:0 0 0 4px color-mix(in srgb,var(--red) 25%,transparent)}
+.route small{display:block;color:var(--mut);font-size:13px;white-space:nowrap}
+.route strong{display:block;font-weight:600;font-size:15px;white-space:nowrap;padding-right:12px}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;margin-bottom:4px}
+.tabs .btn{flex:none;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:0 12px;margin-bottom:-1px;font-weight:600;color:var(--mut);white-space:nowrap}
+.tabs .btn.pri{background:none;color:var(--ink);border-bottom-color:var(--red)}
+.day{display:grid;grid-template-columns:60px minmax(0,1fr);gap:0 18px;padding:28px 0 12px;border-top:1px solid var(--line);scroll-margin-top:12px}
+.day:first-child{border-top:0}
+.dn b{display:block;font-weight:800;font-size:34px;line-height:1;letter-spacing:-.03em}
+.dn span{display:block;color:var(--mut);font-size:13px;margin-top:4px}
+.day.now .dn b{color:var(--red)}
+.day.past{opacity:.55}
+.dh{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin-bottom:6px}
+.dh h2{font-size:clamp(19px,3.2vw,23px);font-weight:700}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:8px;background:var(--red);color:var(--on);margin-top:6px}
+.it{display:grid;grid-template-columns:4.8em minmax(0,1fr);gap:2px 14px;padding:12px 0;border-top:1px solid var(--line)}
+.dh+.it{border-top:0}
+.tm b{display:block;font-weight:700;font-size:16px;line-height:1.55;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tm small{display:block;color:var(--mut);font-size:13px;line-height:1.3}
+.lb{font-weight:700}
+.tx p{margin:2px 0;color:color-mix(in srgb,var(--ink) 82%,var(--bg))}
+.tx ol{margin:6px 0 2px;padding-left:1.3em}
+.tx li{margin:3px 0}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.lk{display:inline-flex;align-items:center;min-height:36px;font-size:14px;font-weight:600;color:var(--blue);text-decoration:none}
+.lk:hover{text-decoration:underline}
+.mini{min-height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:600}
+.lnk{all:unset;cursor:pointer;text-decoration:underline;min-height:44px;display:inline-flex;align-items:center;margin-right:18px}
+.lnk:focus-visible{outline:2px solid var(--blue)}
+.pack li,.notes li{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.pack li:first-child,.notes li:first-child{border-top:0}
+.pack,.notes{list-style:none;padding:0;margin:0}
+.pack input{width:22px;height:22px;padding:0;accent-color:var(--red);flex:none}
+.pack label{flex:1;min-height:28px;display:flex;align-items:center}
+.pack .done label{text-decoration:line-through;color:var(--mut)}
+.notes li{align-items:flex-start}
+.notes li span{flex:1}
+.notes b,.tot b{white-space:nowrap}
+.tot{display:flex;justify-content:space-between;gap:12px;font-size:20px;font-weight:800;border-top:2px solid var(--ink);padding-top:12px;margin:0}
+.add{display:flex;gap:8px;margin-top:14px}
+.add input{flex:1}
+input,textarea,.sel{font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);width:100%}
+textarea{min-height:110px;resize:vertical}
+.sel{min-height:46px}
+.chat{display:flex;flex-direction:column;height:92%;max-height:780px;overflow:hidden}
+.ch{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.sheet .ch h2{margin:0;font-size:21px}
+.msgs{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:4px 2px 12px}
+.bub{max-width:90%;padding:10px 14px;border-radius:16px;white-space:pre-wrap;overflow-wrap:anywhere}
+.bub.a{align-self:flex-start;background:var(--ice)}
+.bub.u{align-self:flex-end;background:var(--red);color:var(--on)}
+.bub.e{align-self:flex-start;border:1px solid var(--ink)}
+.bub.dr{white-space:normal}
+.bub ol{margin:6px 0 10px;padding-left:1.4em}
+.chat .add{margin-top:0;align-items:flex-end}
+.chat textarea{min-height:52px;max-height:140px;flex:1;width:auto}
+.chat .add button{flex:none}
+.atr{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.atr label{display:inline-flex;align-items:center;cursor:pointer;position:relative;flex:none}
+.atr input{position:absolute;opacity:0;width:1px;height:1px;padding:0;border:0}
+.atr label:focus-within{outline:3px solid var(--blue);outline-offset:2px}
+.atr .hint{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pv{display:flex;gap:10px;align-items:center;margin-top:10px;font-size:14px;color:var(--mut)}
+.pv .sel{width:auto;flex:1;min-height:40px;padding-block:6px}
+button:disabled{opacity:.6;cursor:wait}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.tc{all:unset;cursor:pointer;display:block;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.tc:hover{border-color:var(--mut)}
+.tc:focus-visible{outline:3px solid var(--blue)}
+.tc h3{font-size:20px;font-weight:700}
+.tc .top small{display:block;margin-top:6px;color:var(--mut);font-size:14px}
+.tc .bot{margin-top:14px;display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.tc .pl{color:var(--mut);font-size:14px;flex:1}
+.tc .n{font-weight:800;font-size:18px;white-space:nowrap;color:var(--red);flex:none}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.top h1{font-size:clamp(28px,5.2vw,40px)}
+.top .sub{margin-top:4px}
+.cdb{background:var(--red);color:var(--on);border-radius:22px;padding:20px;display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+.tl{margin:0 0 10px;font-weight:700;font-size:15px;opacity:.9}
+.tn{margin:0;opacity:.9}
+.tmr{display:flex;gap:8px}
+.tmr div{flex:1;max-width:104px;text-align:center;padding:10px 4px 8px;border-radius:16px;background:color-mix(in srgb,var(--on) 16%,transparent)}
+.tmr b{display:block;font-size:clamp(28px,8.5vw,44px);font-weight:800;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.tmr small,.cdr small{display:block;font-size:13px;opacity:.9}
+.tbig{font-size:clamp(34px,9vw,48px);font-weight:800;letter-spacing:-.03em;line-height:1.1}
+.tbig small{font-size:18px;font-weight:600;opacity:.9}
+.tgo{all:unset;cursor:pointer;display:block;margin-top:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.tgo:focus-visible{outline:3px solid var(--on);outline-offset:2px}
+.cdr{display:flex;gap:28px;border-top:1px solid color-mix(in srgb,var(--on) 30%,transparent);padding-top:14px}
+.cdr b{display:block;font-size:28px;font-weight:800;line-height:1.1}
+.meter{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--red);border-radius:3px}
+.pkl{margin-top:14px;display:flex;align-items:center;gap:12px;font-size:13px;color:var(--mut)}
+.pkl span{flex:none;white-space:nowrap}
+.pkl .meter{flex:1}
+.panel{border-radius:20px;background:var(--ice);padding:16px 20px 20px}
+@media(min-width:760px){.cdb{grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:26px 28px}.cdr{flex-direction:column;gap:14px;border-top:0;padding:0 0 0 28px;border-left:1px solid color-mix(in srgb,var(--on) 30%,transparent)}}
+.sec{font-size:18px;font-weight:700;margin:32px 0 14px}
+.empty{padding:32px 0;color:var(--mut)}
+.modal{position:fixed;inset:0;background:rgba(10,14,20,.5);display:flex;align-items:flex-end;justify-content:center;z-index:9;padding:12px}
+.sheet{background:var(--bg);width:min(560px,100%);max-height:92%;overflow:auto;border-radius:20px;padding:22px}
+.sheet h2{font-size:22px;margin-bottom:14px}
+.opt{all:unset;cursor:pointer;display:block;width:100%;box-sizing:border-box;padding:14px 16px;border:1px solid var(--line);border-radius:14px;margin-bottom:10px}
+.opt:hover{border-color:var(--red)}
+.opt:focus-visible{outline:3px solid var(--blue)}
+.opt b{display:block}
+.opt span{color:var(--mut);font-size:14px}
+.f{display:block;margin-bottom:12px}
+.f span{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:8px}
+.row .l{margin-right:auto}
+.quiet{display:flex;gap:8px;flex-wrap:wrap;margin-top:36px;padding-top:16px;border-top:1px solid var(--line)}
+.hint{font-size:14px;color:var(--mut)}
+@media(min-width:700px){.modal{align-items:center}}
+.toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 8px 8px 18px;border-radius:14px;display:flex;gap:12px;align-items:center;z-index:10;max-width:calc(100% - 24px)}
+.toast button{flex:none;white-space:nowrap;min-height:36px;border:0;border-radius:10px;padding:0 14px;background:var(--bg);color:var(--ink);font-weight:700}
+.st{font-size:13px;color:var(--mut);padding:24px 0 40px}
+.st p{margin:10px 0 0}
+.gm{align-self:stretch;font-size:13px;color:var(--mut);margin-top:-2px}
+.gm p{margin:0 0 6px;overflow-wrap:anywhere}
+.gmsg{display:block;margin-top:8px;font-size:12px;line-height:1.4;color:var(--mut)}
+.sg{display:block;width:100%;height:56px;border:0;border-radius:8px}
+@media(max-width:600px){.day{grid-template-columns:44px minmax(0,1fr);gap:0 12px}.dn b{font-size:26px}.it{grid-template-columns:4.4em minmax(0,1fr);gap:2px 10px}.route li{min-width:84px}}
+</style>
+</head>
+<body>
+<div id="app"><div class="band hero" style="margin-top:0"><div class="wrap"><h1>Urlaubsplaner</h1><p class="sub">Reisen werden geladen …</p></div></div></div>
+<div id="layer"></div>
+<script>
+{
+const SCENE=`<svg viewBox="0 0 1200 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--s1)"/><stop offset="1" style="stop-color:var(--s2)"/></linearGradient><linearGradient id="wt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--w1)"/><stop offset="1" style="stop-color:var(--w2)"/></linearGradient></defs>
+<rect width="1200" height="260" fill="url(#sk)"/>
+<g fill="var(--sun)" opacity=".8"><circle cx="150" cy="40" r="1.6"/><circle cx="330" cy="22" r="1.2"/><circle cx="880" cy="30" r="1.4"/><circle cx="1040" cy="56" r="1.2"/></g>
+<circle cx="740" cy="128" r="44" fill="var(--sun)" opacity=".35"/><circle cx="740" cy="128" r="32" fill="var(--sun)"/>
+<path d="M0 160 L80 110 L150 140 L230 80 L300 128 L380 92 L470 150 L540 70 L620 140 L700 100 L790 150 L860 84 L940 132 L1020 90 L1110 140 L1200 104 V260 H0Z" fill="var(--m1)"/>
+<path d="M540 70 L524 86 L540 82 L552 90Z M230 80 L216 94 L230 90 L242 96Z M860 84 L846 98 L860 94 L872 100Z" fill="#fff" opacity=".8"/>
+<path d="M0 190 L60 150 L130 184 L210 136 L290 182 L370 140 L450 188 L520 150 L600 190 L690 144 L770 186 L850 150 L930 190 L1010 146 L1100 186 L1200 150 V260 H0Z" fill="var(--m2)"/>
+<rect y="190" width="1200" height="70" fill="url(#wt)"/>
+<g fill="var(--sun)" opacity=".55"><rect x="690" y="202" width="100" height="2" rx="1"/><rect x="705" y="214" width="70" height="2" rx="1"/><rect x="720" y="226" width="40" height="2" rx="1"/></g>
+<g transform="translate(470 168)"><path d="M0 22 H120 L108 38 H12Z" fill="#fff"/><rect x="18" y="10" width="76" height="12" fill="#fff"/><rect x="32" y="0" width="44" height="10" fill="#fff"/><g fill="var(--win)"><rect x="24" y="14" width="6" height="4"/><rect x="36" y="14" width="6" height="4"/><rect x="48" y="14" width="6" height="4"/><rect x="60" y="14" width="6" height="4"/><rect x="72" y="14" width="6" height="4"/><rect x="84" y="14" width="6" height="4"/></g><rect x="62" y="-8" width="10" height="8" fill="#e0584a"/><path d="M12 38 H108" stroke="var(--w2)" stroke-width="2"/></g>
+<path d="M440 210 Q530 204 620 210" stroke="#fff" stroke-opacity=".5" stroke-width="2" fill="none"/>
+</svg>`;
+const CK="urlaubsplaner.trips.v1",VER="12.12.2026";
+const inClaude=()=>!!window.claude,sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const WD=["So","Mo","Di","Mi","Do","Fr","Sa"],WDL=["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"];
+const MO=["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+const eur=v=>v.toLocaleString("de-DE",{style:"currency",currency:"EUR"});
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const pd=s=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const today=()=>iso(new Date());
+const diff=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
+const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
+
+const S={trips:[],view:"list",cur:null,tab:"plan",edit:false,mode:"loading"};
+let db=null,col=null,toastT=null,undo=null;
+const app=document.getElementById("app"),layer=document.getElementById("layer");
+
+function span(t){const ds=t.days.map(d=>d.date).sort();return [ds[0],ds[ds.length-1]]}
+function range(t){if(!t.days.length)return "Noch keine Tage";const [a,b]=span(t),A=pd(a),B=pd(b);
+ if(a===b)return A.getDate()+". "+MO[A.getMonth()]+" "+A.getFullYear();
+ return A.getDate()+"."+(A.getMonth()!==B.getMonth()?" "+MO[A.getMonth()]:"")+" – "+B.getDate()+". "+MO[B.getMonth()]+" "+B.getFullYear()}
+function status(t){if(!t.days.length)return {big:"–",txt:"ohne Datum",k:"none"};const [a,b]=span(t),n=today(),len=diff(a,b)+1;
+ if(n<a){const d=diff(n,a);return {big:d===1?"Morgen":"in "+d+" Tagen",txt:"bis zur Abreise · "+len+" Tage Reise",k:"soon"}}
+ if(n>b)return {big:"Vorbei",txt:len+" Tage Reise",k:"past"};
+ return {big:"Tag "+(diff(a,n)+1),txt:"von "+len+" · gute Reise!",k:"now"}}
+function places(t){const o=[];for(const d of [...t.days].sort((x,y)=>x.date<y.date?-1:1)){const p=d.place||d.title;if(p&&o[o.length-1]!==p)o.push(p)}return o}
+function visible(){return S.trips}
+function curTrip(){return visible().find(t=>t.id===S.cur)}
+
+/* ---------- storage ---------- */
+function cache(){try{localStorage.setItem(CK,JSON.stringify(S.trips))}catch(e){}}
+function readCache(){try{const v=JSON.parse(localStorage.getItem(CK)||"null");return Array.isArray(v)?v:null}catch(e){return null}}
+const writing={},again={},gone={};
+/* Vergleich zweier Reiselisten unabhängig von der Reihenfolge der Reisen und der Felder */
+const stable=o=>JSON.stringify(o,(k,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(x=>[x,v[x]])):v);
+const byId=a=>[...a].sort((x,y)=>String(x.id)<String(y.id)?-1:1);
+const sameTrips=(a,b)=>a.length===b.length&&stable(byId(a))===stable(byId(b));
+async function persist(t){
+ const i=S.trips.findIndex(x=>x.id===t.id);if(i<0)S.trips.push(t);else S.trips[i]=t;
+ cache();render();
+ if(S.mode!=="db")return;
+ if(writing[t.id]){again[t.id]=true;return}
+ writing[t.id]=true;
+ try{do{again[t.id]=false;const cur=S.trips.find(x=>x.id===t.id);if(cur)await col.doc(t.id).set(clone(cur))}while(again[t.id])}
+ catch(e){toast("Speichern fehlgeschlagen – bitte erneut versuchen")}
+ writing[t.id]=false}
+async function drop(id){S.trips=S.trips.filter(x=>x.id!==id);cache();render();if(S.mode==="db"){gone[id]=true;try{await col.doc(id).delete()}catch(e){toast("Löschen fehlgeschlagen")}delete gone[id]}}
+function save(t){t.updated=Date.now();persist(t)}
+
+async function boot(){
+ const c=readCache();S.trips=c||[];
+ render();
+ let done=false;const timer=setTimeout(()=>{if(!done)local()},10000);
+ try{
+  db=await window.claude?.use?.("db");
+  if(!db){done=true;clearTimeout(timer);return local()}
+  const user=await window.claude.use("user");const id=user&&await user.id();
+  if(!id){done=true;clearTimeout(timer);return local()}
+  col=db.collection("data/users/"+id);
+  col.onSnapshot(snap=>{
+   if(!done){done=true;clearTimeout(timer)}
+   let changed=S.mode!=="db";S.mode="db";
+   const list=snap.docs.map(d=>clone(d.data()));
+   const fresh=!(snap.metadata&&snap.metadata.fromCache);
+   /* Was auf diesem Gerät gerade gespeichert oder gelöscht wird, behält seinen Stand von hier. Sonst könnte eine ältere Meldung des Speichers eine neuere Eingabe überschreiben, z. B. bei mehreren Haken kurz hintereinander. */
+   if(list.length||fresh){const next=list.filter(t=>!gone[t.id]&&!writing[t.id]).concat(S.trips.filter(t=>writing[t.id]));
+    if(!sameTrips(next,S.trips)){S.trips=next;cache();changed=true}}
+   /* Nur neu zeichnen, wenn sich etwas geändert hat. Sonst würde jede Bestätigung des Speichers ein gerade getipptes Wort wegwischen. */
+   if(changed)render()},
+   err=>{if(!done){done=true;clearTimeout(timer)}local()});
+ }catch(e){done=true;clearTimeout(timer);local()}
+}
+function local(){S.mode="local";const c=readCache();S.trips=c||[];render()}
+
+/* ---------- import parser ---------- */
+const DH=/^(?:[A-Za-zÄÖÜäöü]+,?\s*)?(\d{1,2})\.(\d{1,2})\.(\d{4})\s*(?:[–—-]\s*(.*))?$/;
+const TM=/((?:ab\s+)?(?:ca\.\s*)?\d{1,2}[:.]\d{2}(?:\s*(?:[–\-\/]|bis)\s*(?:ca\.\s*)?\d{1,2}[:.]\d{2})?\s*(?:Uhr)?|Morgens|Vormittags|Mittags|Nachmittags|Abends|Ganztägig)\s*\|\s*/gi;
+const STOP=/^(Anreise|Abreise|Ankunft|Einschiffung|Ausschiffung|Heimreise|Rückreise|Ganzer|Tag|Mein)$/i;
+function guessPlace(title){const t=title.replace(/\(.*?\)/g,"").trim();if(/seetag/i.test(t))return "Seetag";
+ const m=t.match(/(?:in|nach)\s+([A-ZÄÖÜÅØ][\wäöüåøæÄÖÜÅØÆ-]+)/);if(m)return m[1];
+ for(const w of t.split(/[\s&,–-]+/))if(/^[A-ZÄÖÜÅØ]/.test(w)&&!STOP.test(w))return w;return t.split(/\s+/)[0]||""}
+function splitItems(text){
+ text=text.replace(/\s*\n\s*/g," ").trim();const out=[],ms=[...text.matchAll(TM)];
+ if(!ms.length){if(text)out.push(mk("",text));return out}
+ if(ms[0].index>0)out.push(mk("",text.slice(0,ms[0].index)));
+ ms.forEach((m,i)=>{const body=text.slice(m.index+m[0].length,i+1<ms.length?ms[i+1].index:text.length).trim();
+  body.split(/\s(?=(?:Morgens|Mittags|Nachmittags|Abends):\s)/).forEach((b,j)=>{
+   if(j===0)out.push(mk(m[1].trim(),b));else{const k=b.indexOf(":");out.push({t:b.slice(0,k),l:"",x:b.slice(k+1).trim(),a:""})}})});
+ return out}
+function mk(t,b){let l="",x=b.trim();const m=x.match(/^([^:]{1,48}):\s*/);if(m&&!/\d{1,2}$/.test(m[1])){l=m[1].trim();x=x.slice(m[0].length)}
+ if((x.match(/(?:^|\s)\d{1,2}\.\s+[A-ZÄÖÜ]/g)||[]).length>=2)x=x.replace(/\s+(?=\d{1,2}\.\s+[A-ZÄÖÜ])/g,"\n").replace(/^\s+/,"");
+ const am=x.match(/([A-ZÄÖÜ][\wäöüß.\- ]{2,40}?\s\d{1,4}[a-z]?(?:[–-]\d{1,4})?,\s*\d{4,5}\s+[A-ZÄÖÜÅØ][\wäöüßåøæ\-]+)/);
+ return {t,l,x,a:am?am[1].trim():""}}
+function parse(txt,title){
+ const t={id:uid(),title:title||"",days:[],notes:[],packing:[],costs:[]};let cur=null,buf=[],sec="";
+ const flush=()=>{if(cur){cur.items=splitItems(buf.join("\n"));t.days.push(cur)}buf=[]};
+ for(const raw of txt.split(/\r?\n/)){const line=raw.replace(/\*\*|__/g,"").replace(/^#+\s*/,"").trim();const m=line.match(DH);
+  if(m&&+m[2]<=12&&+m[1]<=31){flush();sec="";const title=(m[4]||"").trim();
+   cur={date:m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0"),title,place:guessPlace(title),items:[]};continue}
+  if(/^(wichtige\s+)?hinweise:?$/i.test(line)||/^wichtige hinweise\b/i.test(line)){flush();cur=null;sec="n";continue}
+  if(/^packliste:?$/i.test(line)){flush();cur=null;sec="p";continue}
+  if(/^kosten:?$/i.test(line)){flush();cur=null;sec="c";continue}
+  if(sec){const li=/^[•\-*–]\s*/.test(line),v=line.replace(/^[•\-*–]\s*/,"");if(!line)continue;
+   if(sec==="n"){if(li||!t.notes.length)t.notes.push(v);else t.notes[t.notes.length-1]+=" "+v}else if(sec==="c"){const cm=v.match(/^(.*?)[:\s]\s*(\d[\d.]*(?:,\d{1,2})?)\s*(?:€|EUR|Euro)\s*$/i);if(cm&&cm[1].trim())t.costs.push({t:cm[1].trim(),v:parseFloat(cm[2].replace(/\./g,"").replace(",","."))})}
+   else t.packing.push({t:v,d:false});continue}
+  if(cur)buf.push(line.replace(/^[•\-*]\s+/,""))}
+ flush();
+ if(!t.title)t.title=t.days.length?places(t).slice(0,3).join(" · "):"Neue Reise";
+ return t}
+function asText(t){return [t.title,""].concat(...[...t.days].sort((a,b)=>a.date<b.date?-1:1).map(d=>{const D=pd(d.date);
+  return [WDL[D.getDay()]+", "+D.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"})+" – "+d.title,
+   ...d.items.map(i=>(i.t?i.t+" | ":"")+(i.l?i.l+": ":"")+i.x.replace(/\n/g," ")),""]}),
+  t.notes.length?["Wichtige Hinweise",...t.notes.map(n=>"• "+n),""]:[],t.packing.length?["Packliste",...t.packing.map(n=>"• "+n.t),""]:[],(t.costs||[]).length?["Kosten",...t.costs.map(c=>"• "+c.t+": "+(+c.v||0).toFixed(2).replace(".",",")+" €")]:[]).join("\n")}
+
+/* ---------- render ---------- */
+function render(){
+ if(S.view==="trip"&&!curTrip())S.view="list";
+ /* Angefangene Eingaben und den Cursor über das Neuzeichnen retten */
+ const keep=[...app.querySelectorAll("input[id]:not([type=checkbox]),textarea[id]")].filter(e=>e.value).map(e=>[e.id,e.value]);
+ const f=document.activeElement,fid=f&&f.id&&app.contains(f)?f.id:"",sel=fid&&typeof f.selectionStart==="number"?[f.selectionStart,f.selectionEnd]:null;
+ app.innerHTML=S.view==="trip"?tripView(curTrip()):listView();
+ for(const [id,v] of keep){const e=document.getElementById(id);if(e&&app.contains(e))e.value=v}
+ if(fid){const e=document.getElementById(fid);if(e&&app.contains(e)&&document.activeElement!==e){e.focus({preventScroll:true});if(sel)try{e.setSelectionRange(sel[0],sel[1])}catch(x){}}}
+}
+function foot(){const ua=navigator.userAgent,ios=!inClaude()&&(/iPhone|iPad|iPod/.test(ua)||/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)&&!(navigator.standalone||matchMedia("(display-mode: standalone)").matches);
+ return `<div class="band" style="padding-block:0"><div class="wrap st"><div><button class="lnk" data-a="ai-set">KI-Einstellungen</button><button class="lnk" data-a="backup">Sicherung</button></div>${S.mode==="db"?"Gespeichert in deinem Claude-Konto – auf Handy und Computer gleich.":S.mode==="local"?(inClaude()?"Nur auf diesem Gerät gespeichert (Konto-Speicher nicht erreichbar).":"Deine Reisen sind nur in diesem Browser auf diesem Gerät gespeichert. Über „Sicherung“ kannst du sie aufbewahren und auf ein anderes Gerät mitnehmen."):"Verbindung zum Speicher …"}${ios?`<p>Tipp fürs iPhone: Lege diese Seite über „Teilen“ und „Zum Home-Bildschirm“ ab und öffne sie von dort. Im normalen Safari-Fenster kann das iPhone deine Reisen löschen, wenn du die Seite eine Woche lang nicht öffnest.</p>`:""}<p>Stand ${VER}</p></div></div>`}
+function depart(t){const d=[...t.days].sort((x,y)=>x.date<y.date?-1:1)[0],D=pd(d.date);for(const i of d.items){const m=(i.t||"").match(/(\d{1,2})[:.](\d{2})/);if(m){D.setHours(+m[1],+m[2]);break}}return D.getTime()}
+function tick(){const el=document.getElementById("tmr");if(!el)return;let r=Math.floor((+el.dataset.ts-Date.now())/1000);if(r<0){if(el.dataset.done!=="1"){el.dataset.done="1";render()}return}
+ const v=[Math.floor(r/86400),Math.floor(r%86400/3600),Math.floor(r%3600/60),r%60];el.querySelectorAll("b").forEach((b,i)=>{const x=i?String(v[i]).padStart(2,"0"):String(v[i]);if(b.textContent!==x)b.textContent=x})}
+setInterval(tick,1000);
+function listView(){
+ const ts=[...visible()].sort((a,b)=>(span(a)[0]||"9")<(span(b)[0]||"9")?-1:1);
+ const n=today(),up=ts.filter(t=>!t.days.length||span(t)[1]>=n),past=ts.filter(t=>t.days.length&&span(t)[1]<n).reverse();
+ const card=t=>{const s=status(t),pt=t.packing.length,pk=t.packing.filter(p=>p.d).length;return `<button class="tc" data-a="open" data-id="${esc(t.id)}"><div class="top"><h3>${esc(t.title)}</h3><small>${esc(range(t))}</small></div><div class="bot"><span class="pl">${esc(places(t).join(" → ")||"Noch keine Stationen")}</span><span class="n">${esc(s.big)}</span></div>${pt&&s.k!=="past"?`<div class="pkl"><span>Packliste ${pk}/${pt}</span><div class="meter"><i style="width:${Math.round(pk/pt*100)}%"></i></div></div>`:""}</button>`};
+ const nx=up.find(t=>t.days.length),tage=up.reduce((x,t)=>x+(t.days.length?diff(...span(t))+1:0),0);
+ let head=S.mode==="loading"&&!ts.length?`<p class="tl">Reisen werden geladen …</p>`
+  :ts.length?`<p class="tl">Keine kommende Reise mit Datum</p><p class="tn">Über „Neue Reise“ oben rechts planst du die nächste.</p>`
+  :`<p class="tl">Noch keine Reise geplant</p><p class="tn">Lege über „Neue Reise“ oben rechts deine erste Reise an. Hast du schon Reisen in einer anderen Fassung dieser App, holst du sie über die Sicherung hierher.</p><button class="tgo" data-a="backup">Sicherung öffnen</button>`;
+ if(nx){const s=status(nx),[a,b]=span(nx),id=esc(nx.id),ts0=depart(nx);
+  head=s.k==="now"||ts0<=Date.now()?`<p class="tl">Du bist unterwegs</p><div class="tbig">Tag ${diff(a,n)+1} <small>von ${diff(a,b)+1}</small></div>`
+   :`<p class="tl">Nächste Reise in</p><div class="tmr" id="tmr" data-ts="${ts0}" role="timer"><div><b>0</b><small>Tage</small></div><div><b>00</b><small>Std</small></div><div><b>00</b><small>Min</small></div><div><b>00</b><small>Sek</small></div></div>`;
+  head+=`<button class="tgo" data-a="open" data-id="${id}">${esc(nx.title)} · ${esc(range(nx))}</button>`}
+ setTimeout(tick,0);
+ return `<div class="band" style="padding-bottom:16px"><div class="wrap top"><h1>Meine Reisen</h1><button class="btn pri" data-a="add">Neue Reise</button></div></div>
+ <div class="band" style="padding-top:0"><div class="wrap">
+ <div class="cdb"><div class="cdl">${head}</div><div class="cdr"><div><b>${up.length}</b><small>${up.length===1?"Reise geplant":"Reisen geplant"}</small></div><div><b>${tage}</b><small>${tage===1?"Reisetag":"Reisetage"}</small></div></div></div>
+ ${up.length?`<h2 class="sec">Geplante Reisen</h2><div class="cards">${up.map(card).join("")}</div>`:""}
+ ${past.length?`<h2 class="sec">Vergangene Reisen</h2><div class="cards">${past.map(card).join("")}</div>`:""}
+ </div></div>${foot()}`}
+function timeCell(t){const m=(t||"").match(/\d{1,2}[:.]\d{2}/);if(!m)return `<b>${esc(t)}</b>`;
+ const pre=t.slice(0,m.index).trim(),post=t.slice(m.index+m[0].length).replace(/Uhr/g,"").trim();
+ const small=[post.replace(/^[–-]\s*/,"bis ").replace(/^\/\s*/,"/ "),pre].filter(Boolean).join(" · ");
+ return `<b>${esc(m[0])}</b>${small?`<small>${esc(small)}</small>`:""}`}
+function textBlock(x){const ls=String(x||"").split("\n").filter(Boolean);
+ if(ls.length>1&&ls.every(l=>/^\d{1,2}\.\s/.test(l)))return `<ol start="${parseInt(ls[0])}">${ls.map(l=>`<li>${esc(l.replace(/^\d{1,2}\.\s*/,""))}</li>`).join("")}</ol>`;
+ return ls.map(l=>`<p>${esc(l)}</p>`).join("")}
+function tripView(t){
+ const s=status(t),n=today(),days=[...t.days].map((d,i)=>({...d,_i:i})).sort((a,b)=>a.date<b.date?-1:1);
+ const rt=days.map(d=>{const D=pd(d.date),k=d.date<n?"past":d.date===n?"now":"";return `<li class="${k}${/seetag/i.test(d.place)?" sea":""}"><button data-a="jump" data-d="${esc(d.date)}"><small>${WD[D.getDay()]} ${D.getDate()}.${D.getMonth()+1}.</small><span class="ln"><span class="dt"></span></span><strong>${esc(d.place||d.title)}</strong></button></li>`}).join("");
+ const tab=(k,l)=>`<button class="btn${S.tab===k?" pri":""}" data-a="tab" data-t="${k}" aria-pressed="${S.tab===k}">${l}</button>`;
+ const packDone=t.packing.filter(p=>p.d).length;
+ let body="";
+ if(S.tab==="plan"){
+  body=days.map(d=>{const D=pd(d.date),k=d.date<n?" past":d.date===n?" now":"";
+   return `<section class="day${k}" id="d-${esc(d.date)}"><div class="dn"><b>${D.getDate()}</b><span>${WD[D.getDay()]} · ${MO[D.getMonth()].slice(0,3)}</span></div><div>
+   <div class="dh"><div><h2>${esc(d.title)}</h2>${d.date===n?`<span class="tag">Heute</span>`:""}</div>${S.edit?`<div class="acts" style="margin:0"><button class="mini" data-a="eday" data-i="${d._i}">Tag bearbeiten</button><button class="mini" data-a="nitem" data-i="${d._i}">+ Punkt</button></div>`:""}</div>
+   ${d.items.map((it,j)=>`<div class="it"><div class="tm">${timeCell(it.t)}</div><div class="tx">${it.l?`<div class="lb">${esc(it.l)}</div>`:""}${textBlock(it.x)}
+    ${it.a||S.edit?`<div class="acts">${it.a?`<a class="lk" href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(it.a)}" target="_blank" rel="noopener">Route: ${esc(it.a)}</a>`:""}${S.edit?`<button class="mini" data-a="eitem" data-i="${d._i}" data-j="${j}">Bearbeiten</button>`:""}</div>`:""}</div></div>`).join("")||`<p class="hint">Noch keine Programmpunkte.</p>`}
+   </div></section>`}).join("")||`<p class="empty">Diese Reise hat noch keine Tage.</p>`;
+  if(S.edit)body+=`<div class="row" style="justify-content:flex-start"><button class="btn pri" data-a="nday">+ Tag hinzufügen</button></div>`}
+ else if(S.tab==="pack"){
+  body=`<ul class="pack">${t.packing.map((p,i)=>`<li class="${p.d?"done":""}"><input type="checkbox" id="pk-${i}" data-a="pk" data-i="${i}" ${p.d?"checked":""}><label for="pk-${i}">${esc(p.t)}</label>${S.edit?`<button class="mini" data-a="pkdel" data-i="${i}">Entfernen</button>`:""}</li>`).join("")}</ul>
+  <form class="add" data-f="pkadd"><input id="pk-new" placeholder="Etwas zur Packliste hinzufügen" autocomplete="off"><button class="btn pri">Hinzufügen</button></form>
+  ${packDone?`<div class="row" style="justify-content:flex-start"><button class="mini" data-a="pkreset">Alle Haken entfernen</button></div>`:""}`}
+ else if(S.tab==="cost"){const cs=t.costs||[],sum=cs.reduce((a,c)=>a+(+c.v||0),0);
+  body=`<ul class="notes">${cs.map((c,i)=>`<li><span>${esc(c.t)}</span><b>${esc(eur(+c.v||0))}</b><button class="mini" data-a="cdel" data-i="${i}">Entfernen</button></li>`).join("")}</ul>${cs.length?`<p class="tot"><span>Gesamt</span><b>${esc(eur(sum))}</b></p>`:`<p class="hint">Noch keine Kosten eingetragen. Trage hier z. B. Hotel, Parken, Tickets oder Ausflüge ein.</p>`}
+  <form class="add" data-f="cadd" style="flex-wrap:wrap"><input id="c-t" placeholder="Wofür? z. B. Hotel oder Parkhaus" autocomplete="off" style="flex:1 1 100%"><input id="c-v" inputmode="decimal" placeholder="Betrag in €" autocomplete="off"><button class="btn pri">Hinzufügen</button></form>`}
+ else{
+  body=`<ul class="notes">${t.notes.map((x,i)=>`<li><span>${esc(x)}</span>${S.edit?`<button class="mini" data-a="ntdel" data-i="${i}">Entfernen</button>`:""}</li>`).join("")}</ul>${t.notes.length?"":`<p class="hint">Noch keine Hinweise.</p>`}
+  <form class="add" data-f="ntadd"><input id="nt-new" placeholder="Hinweis hinzufügen" autocomplete="off"><button class="btn pri">Hinzufügen</button></form>`}
+ return `<div class="scene">${SCENE}<div class="band bar"><button class="gh" data-a="home">← Alle Reisen</button><button class="gh${S.edit?" on":""}" data-a="edit" aria-pressed="${S.edit}">${S.edit?"Fertig":"Bearbeiten"}</button></div></div>
+ <div class="band hero"><div class="wrap">
+  <h1>${esc(t.title)}</h1><p class="sub">${esc(range(t))}</p>
+  <div class="cd"><b>${esc(s.big)}</b><span>${esc(s.txt)}</span></div>
+  <div class="acts" style="margin-top:16px"><button class="btn" data-a="ai-edit">Mit KI ändern</button></div>
+  ${rt?`<ol class="route">${rt}</ol>`:""}
+ </div></div>
+ <div class="band" style="padding-top:22px"><div class="wrap">
+  <div class="tabs">${tab("plan","Tagesplan")}${tab("pack","Packliste "+packDone+"/"+t.packing.length)}${tab("notes","Hinweise")}${tab("cost","Kosten")}</div>
+  ${body}
+  <div class="quiet"><button class="mini" data-a="copy">Als Text kopieren</button><button class="mini" data-a="etrip">Umbenennen</button><button class="mini" data-a="deltrip">Reise löschen</button></div>
+ </div></div>${foot()}`}
+
+
+/* ---------- KI: Claude oder Gemini ---------- */
+const GK="urlaubsplaner.gemini",PK="urlaubsplaner.prefs";
+const ls=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||"{}");localStorage.setItem(k,JSON.stringify(v))}catch(e){return {}}};
+let claudeAI=null;
+setTimeout(async()=>{try{claudeAI=await window.claude?.use?.("sample")||null}catch(e){claudeAI=null}},0);
+const GEM="https://generativelanguage.googleapis.com/v1beta/models",GMODELS=["gemini-4-hydrogen","gemini-3.8-flash","gemini-3.5-flash-lite"];
+const gem=()=>{const g=ls(GK);return {key:g.key||"",model:String(g.model||GMODELS[0]).replace(/^models\//,""),ns:+g.ns||0}};
+/* ns = Zeitpunkt, zu dem Google die Websuche für diesen Schlüssel abgelehnt hat; gilt einen Tag, dann wird neu probiert */
+const searchOff=g=>!!g.ns&&Date.now()-g.ns<864e5;
+const NOSEARCH="\n\n[Hinweis der App: Für diese Antwort steht die Google-Suche nicht zur Verfügung. Schlage nichts nach und behaupte nicht, etwas nachgeschlagen zu haben. Nenne, was du sicher weißt, markiere Öffnungszeiten, Termine und Preise mit „ca.“ und schreibe in die Hinweise, was vor der Reise noch zu prüfen ist.]";
+const NOWEB={quota:"Ohne Websuche beantwortet: Dein Gemini-Schlüssel darf die Google-Suche gerade nicht nutzen. Google gibt sie nur für Schlüssel mit Zahlungskonto frei. Öffnungszeiten, Termine und Preise bitte selbst prüfen.",tool:"Ohne Websuche beantwortet: Das gewählte Modell kann die Google-Suche nicht nutzen. Öffnungszeiten, Termine und Preise bitte selbst prüfen.",off:"Ohne Websuche beantwortet, weil sie für deinen Schlüssel nicht freigeschaltet ist. Öffnungszeiten, Termine und Preise bitte selbst prüfen. Unter „KI-Einstellungen“ kannst du mit „Verbindung testen“ erneut prüfen, ob sie geht."};
+function aiSys(t,web){const pr=ls(PK),D=new Date();
+ return `Du bist ein freundlicher, erfahrener Reiseplaner in einer Urlaubsplaner-App. Du sprichst Deutsch und duzt den Nutzer.
+Heute ist ${WDL[D.getDay()]}, der ${D.toLocaleDateString("de-DE")}.
+${pr.about?"Das gilt für den Nutzer immer, frage nicht danach: "+pr.about+"\n":""}${t?"Der Nutzer möchte seine bestehende Reise „"+t.title+"“ ändern. Der aktuelle Plan steht ganz unten.":"Der Nutzer möchte eine neue Reise planen."}
+
+So arbeitest du:
+- Fehlen dir wichtige Angaben, fragst du nach, statt zu raten. ${t?"Ist der Änderungswunsch schon klar, fragst du nicht nach, sondern änderst direkt.":"Wichtig sind: Ziel, Reisedaten, Abreiseort und Verkehrsmittel, wer mitreist, feste Termine und Buchungen, Vorlieben und Tempo."}
+- Stelle höchstens drei kurze, nummerierte Fragen pro Antwort, in einfacher Sprache. Gib zu jeder Frage Beispiele oder einen eigenen Vorschlag. Frage nichts, was schon beantwortet ist.
+- Sagt der Nutzer „egal“, „entscheide du“ oder Ähnliches, triffst du selbst eine sinnvolle Annahme.
+- Du darfst eigene Ideen und Alternativen vorschlagen.
+- Sobald du genug weißt, spätestens nach etwa drei Fragerunden, oder wenn der Nutzer den Plan haben will, schreibst du den Plan.
+- Antworten ohne Plan sind kurz. Nie Markdown, keine Sternchen.
+- ${web?"Du hast die Google-Suche. Schlage Öffnungszeiten, Adressen, Termine, Fahrzeiten und Preise aktuell nach, statt sie aus dem Gedächtnis zu nennen.":"Du kannst hier nicht im Internet nachsehen. Nenne, was du aus deinem Wissen sicher weißt, markiere Öffnungszeiten, Termine und Preise mit „ca.“ und schreibe in die Hinweise, was der Nutzer vor der Reise noch prüfen sollte. Lehne die Planung deshalb nicht ab."}
+- Der Nutzer kann Bilder mitschicken, z. B. Buchungsbestätigungen, Tickets, Reservierungen oder Screenshots. Lies daraus alle wichtigen Angaben: Daten, Uhrzeiten, Namen von Hotel, Schiff oder Veranstaltung, Adressen, Buchungs- und Reservierungsnummern, Kennzeichen, Preise, Bedingungen. Du siehst jedes Bild nur in der Nachricht, mit der es kommt, danach nicht mehr. Schreibe deshalb in deiner Antwort unter „Aus den Bildern gelesen:“ alle Angaben vollständig und genau auf. Was unleserlich oder unklar ist, sagst du und fragst nach, statt zu raten. Diese Angaben gehören später in den Plan, Buchungsnummern an den passenden Programmpunkt.
+
+Den Plan gibst du immer genau so aus:
+Zuerst ein bis zwei Sätze, was du geplant oder geändert hast und welche Annahmen du getroffen hast.
+Dann eine Zeile, in der nur ===PLAN=== steht.
+Dann eine Zeile „Titel: kurzer Name der Reise“.
+Dann für jeden Reisetag einen Block: zuerst die Zeile „Wochentag, TT.MM.JJJJ – kurzer Tagestitel mit Ort“, danach je Programmpunkt eine eigene Zeile „Uhrzeit | Stichwort: Beschreibung mit Ort, Adresse und Postleitzahl, Wegzeit, Öffnungszeiten“. Uhrzeiten z. B. „ca. 09:00 Uhr“, „ab 11:30 Uhr“, „10:00 – 11:00 Uhr“ oder „Abends“. Zwischen den Tagen eine Leerzeile.
+Am Ende „Wichtige Hinweise“ mit je einer Zeile pro Hinweis, beginnend mit „• “, dann „Packliste“ mit je einer Zeile pro Gegenstand, beginnend mit „• “.
+Sind Preise bekannt, z. B. aus Buchungsbestätigungen, folgt danach „Kosten“ mit je einer Zeile „• Bezeichnung: 123,45 €“. Erfinde keine Preise.
+Nach dem Plan schreibst du nichts mehr.
+Nutze echte Orte und Adressen. Unsichere Angaben markierst du mit „ca.“.
+Wünscht der Nutzer nach einem Plan Änderungen, gibst du wieder den vollständigen Plan in diesem Format aus und übernimmst alles nicht Betroffene wörtlich.${t?"\n\nAktueller Plan:\n"+asText(t):""}`}
+function mergeTrip(t,nt){
+ const norm=x=>String(x).replace(/\s+/g," ").trim(),am={},pm={},dm={};
+ t.days.forEach(d=>{pm[d.date+"|"+norm(d.title)]=d.place;d.items.forEach(i=>{if(i.a)am[norm(i.x)]=i.a})});t.packing.forEach(k=>{if(k.d)dm[norm(k.t)]=1});
+ nt.days.forEach(d=>{const k=d.date+"|"+norm(d.title);if(pm[k]!==undefined)d.place=pm[k];d.items.forEach(i=>{const a=am[norm(i.x)];if(a)i.a=a})});
+ nt.packing.forEach(k=>{if(dm[norm(k.t)])k.d=true});
+ const c=clone(t);c.days=nt.days;if(nt.notes.length)c.notes=nt.notes;if(nt.packing.length)c.packing=nt.packing;if(nt.costs.length)c.costs=nt.costs;return c}
+function aiChat(t){
+ const view=[{r:"a",x:t?"Was möchtest du an „"+t.title+"“ ändern? Schreib einfach drauf los. Wenn mir etwas fehlt, frage ich nach.":"Erzähl mir von deiner Reiseidee: Wohin, wann ungefähr, mit wem? Stichworte reichen. Was mir fehlt, frage ich nach."}],msgs=[];
+ let busy=false,draft=null,pend="",att=[],maxImg=5,warned=false;
+ claudeAI?.limits?.().then(l=>{if(l?.images?.maxCount)maxImg=Math.min(maxImg,l.images.maxCount)}).catch(()=>{});
+ layer.innerHTML=`<div class="modal"><form class="sheet chat" role="dialog" aria-modal="true" aria-label="KI-Reiseplaner">
+ <div class="ch"><h2>${t?"Reise mit KI ändern":"Reise mit KI planen"}</h2><button type="button" class="mini" data-x="cancel">Schließen</button></div>
+ <div class="msgs" id="ac-msgs" aria-live="polite"></div>
+ <div class="atr"><label class="mini">Bilder anhängen<input type="file" id="ac-file" accept="image/jpeg,image/png,image/webp,image/gif" multiple></label><span class="hint" id="ac-att">z. B. Buchungsbestätigung oder Ticket</span><button type="button" class="mini" data-x="noatt" id="ac-noatt" hidden>Entfernen</button></div>
+ <div class="add"><textarea id="ac-in" rows="2" placeholder="Deine Nachricht" aria-label="Deine Nachricht"></textarea><button class="btn pri" id="ac-go">Senden</button></div>
+ <label class="pv"><span>Antwort von</span><select id="ac-prov" class="sel">${provOpts()}</select></label></form></div>`;
+ const fm=layer.querySelector("form"),box=fm.querySelector("#ac-msgs"),inp=fm.querySelector("#ac-in"),go=fm.querySelector("#ac-go");
+ const alive=()=>layer.contains(fm),file=fm.querySelector("#ac-file");
+ const showAtt=()=>{fm.querySelector("#ac-att").textContent=att.length?att.length+(att.length===1?" Bild: ":" Bilder: ")+att.map(f=>f.name).join(", "):"z. B. Buchungsbestätigung oder Ticket";fm.querySelector("#ac-noatt").hidden=!att.length};
+ file.addEventListener("change",()=>{att=att.concat([...file.files]);if(att.length>maxImg){att=att.slice(0,maxImg);toast("Höchstens "+maxImg+" Bilder pro Nachricht")}file.value="";showAtt()});
+ const bub=m=>{const i=m.r==="e"?m.x.indexOf(" (Google meldet: "):-1;return `<div class="bub ${m.r}">${esc(i<0?m.x:m.x.slice(0,i))}${i<0?"":`<small class="gmsg">${esc(m.x.slice(i+2).replace(/\)$/,""))}</small>`}</div>`};
+ const draw=()=>{box.innerHTML=view.map(m=>m.g?gmeta(m.g):m.d?`<div class="bub a dr"><b>Entwurf: ${esc(m.d.title)}</b><div>${esc(range(m.d))} · ${m.d.days.length} ${m.d.days.length===1?"Tag":"Tage"}</div><ol>${[...m.d.days].sort((a,b)=>a.date<b.date?-1:1).map(d=>`<li>${esc(d.title)} <small>(${d.items.length} ${d.items.length===1?"Punkt":"Punkte"})</small></li>`).join("")}</ol>${m.d===draft?`<button type="button" class="btn pri" data-x="take">${t?"Änderung übernehmen":"Reise anlegen"}</button><div class="hint">Passt etwas noch nicht? Schreib es mir einfach.</div>`:`<div class="hint">Älterer Entwurf</div>`}</div>`:bub(m)).join("")+(busy?`<div class="bub a">${esc(pend||"Schreibt …")}</div>`:"");box.scrollTop=box.scrollHeight;go.disabled=busy};
+ fm.addEventListener("click",e=>{const x=e.target.closest("[data-x]");if(!x)return;
+  if(x.dataset.x==="cancel"){layer.innerHTML="";return}
+  if(x.dataset.x==="noatt"){att=[];showAtt();return}
+  if(x.dataset.x==="take"&&draft){layer.innerHTML="";
+   if(t){const before=clone(t);save(mergeTrip(t,draft));undo=before;toast("Plan geändert · "+draft.days.length+" Tage",true)}
+   else{draft.ai=1;persist(draft);S.cur=draft.id;S.view="trip";S.tab="plan";S.edit=false;render();scrollTo(0,0);toast(draft.days.length+" Tage geplant – alles lässt sich bearbeiten")}}});
+ fm.addEventListener("submit",async e=>{e.preventDefault();const text=inp.value.trim(),files=att;if(!text&&!files.length||busy)return;
+  const prov=fm.querySelector("#ac-prov").value;ls(PK,{...ls(PK),prov});
+  const nimg=files.length?files.length+(files.length===1?" Bild":" Bilder")+" angehängt":"",full=(text||"Bitte lies die angehängten Bilder aus.")+(nimg?"\n["+nimg+"]":"");
+  view.push({r:"u",x:[text,nimg].filter(Boolean).join("\n")});msgs.push({role:"user",content:msgs.length?full:aiSys(t,prov==="gemini"&&!searchOff(gem()))+"\n\nErste Nachricht des Nutzers: "+full});inp.value="";att=[];showAtt();busy=true;pend=files.length?"Liest die Bilder …":prov==="gemini"?"Gemini arbeitet … Das kann bis zu einer Minute dauern.":"";draw();
+  try{let gr=null;const txt=prov==="claude"?await askClaude(msgs,x=>{const i=x.indexOf("===PLAN===");pend=i<0?x:(x.slice(0,i).trim()+"\n\nIch schreibe den Plan … "+x.slice(i).split("\n").filter(Boolean).length+" Zeilen").trim();if(alive())draw()},files):(gr=await askGemini(msgs,files.length?await Promise.all(files.map(shrink)):null)).text;
+   if(!alive())return;msgs.push(gr?{role:"assistant",content:txt,gem:gr.gem}:{role:"assistant",content:txt});
+   const i=txt.indexOf("===PLAN===");
+   if(i<0)view.push({r:"a",x:txt.trim()});
+   else{const say=txt.slice(0,i).trim();let body=txt.slice(i+10);const tm=body.match(/^\s*Titel:\s*(.+)$/m);if(tm)body=body.replace(tm[0],"");
+    const tr=parse(body,t?t.title:(tm?tm[1].trim():""));if(say)view.push({r:"a",x:say});
+    if(tr.days.length){draft=tr;view.push({d:tr})}else view.push({r:"e",x:"Den Plan konnte ich nicht lesen. Schreib bitte „Schreib den Plan noch einmal“."})}
+   if(gr){const no=gr.note&&!(gr.note==="off"&&warned)?NOWEB[gr.note]:"";if(gr.note)warned=true;if(no||gr.src.length||gr.sg)view.push({g:{no,src:gr.src,sg:gr.sg}})}}
+  catch(err){if(!alive())return;msgs.pop();view.pop();view.push({r:"e",x:err.message});inp.value=text;att=files;showAtt()}
+  busy=false;draw()});
+ draw();inp.focus()}
+async function shrink(f){let bm;try{bm=await createImageBitmap(f)}catch(e){throw new Error("Das Bild „"+f.name+"“ konnte nicht gelesen werden. Bitte als JPG oder PNG (z. B. Screenshot) versuchen.")}
+ const k=Math.min(1,1800/Math.max(bm.width,bm.height)),c=document.createElement("canvas");c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext("2d").drawImage(bm,0,0,c.width,c.height);
+ return {inlineData:{mimeType:"image/jpeg",data:c.toDataURL("image/jpeg",.85).split(",")[1]}}}
+/* Googles Fehlermeldungen: dauerhaft „0 erlaubt“ (Modell oder Funktion nicht im Tarif) von „kurz warten“ unterscheiden, so wie Googles eigenes Kommandozeilenprogramm es tut */
+function zeroQuota(m){m=String(m||"").toLowerCase();if(/spending cap|spend cap|spend-based|identical or near-identical|global per-model qps|overloaded|high demand/.test(m))return false;
+ const v=[...m.matchAll(/limit: (\d[\d.]*)/g)].map(x=>parseFloat(x[1])||0);return v.length?!v.some(n=>n>0):m.includes("upgrade your tier")&&!m.includes("please retry")}
+const gemWait=m=>{const x=/please retry in (\d+(?:\.\d+)?)\s*s/i.exec(m||"");return x?Math.ceil(+x[1]):0};
+function gemErr(st,m,model){m=String(m||"").replace(/\s+/g," ").trim();const l=m.toLowerCase(),g=m?" (Google meldet: "+m.slice(0,240)+")":"",as="In Google AI Studio (aistudio.google.com) ";
+ if(/api key not valid|api_key_invalid|api key expired/.test(l))return "Der Gemini-Schlüssel ist ungültig oder abgelaufen. Bitte in den KI-Einstellungen prüfen."+g;
+ if(/free tier is not available in your country/.test(l))return "Google bietet die kostenlose Nutzung in deinem Land nicht an. "+as+"müsstest du dafür die Abrechnung einschalten."+g;
+ if(/free tier is not available for this project/.test(l))return "Die kostenlose Nutzung ist für dieses Google-Projekt nicht verfügbar. "+as+"müsstest du die Abrechnung einschalten."+g;
+ if(/must be verified/.test(l))return "Google möchte, dass du dein Konto oder Projekt erst bestätigst. Das geht in Google AI Studio (aistudio.google.com)."+g;
+ if(/leaked/.test(l))return "Google hat diesen Schlüssel gesperrt, weil er öffentlich aufgetaucht ist. Lege in Google AI Studio einen neuen Schlüssel an."+g;
+ if(/credits are depleted/.test(l)&&!/subscription|ai pro|ai ultra/.test(l))return "Dein Guthaben bei Google ist aufgebraucht. "+as+"kannst du es aufladen."+g;
+ if(/spending cap|spend cap/.test(l))return "Dein Ausgabenlimit bei Google ist für diesen Monat erreicht."+g;
+ if(st===402)return "Google verlangt für diese Anfrage ein Zahlungskonto oder Guthaben."+g;
+ if(st===401||st===403)return (/referr?er|ip_address|service_blocked|restrict/.test(l)?"Der Schlüssel ist bei Google eingeschränkt und darf von dieser Seite aus nicht benutzt werden.":"Der Gemini-Schlüssel wurde abgelehnt. Bitte in den KI-Einstellungen prüfen.")+g;
+ if(st===404)return "Das Modell „"+model+"“ gibt es nicht oder nicht mehr. Tippe in den KI-Einstellungen auf „Verbindung testen“, dann wird ein passendes Modell gewählt."+g;
+ if(st===429){if(zeroQuota(l))return "Das Modell „"+model+"“ ist für deinen Schlüssel nicht freigeschaltet. Tippe in den KI-Einstellungen auf „Verbindung testen“, dann wird ein passendes Modell gewählt."+g;
+  if(/per day/.test(l)){const alt=[...GMODELS].reverse().find(x=>x!==model);return "Das Tageskontingent deines Schlüssels für das Modell „"+model+"“ ist aufgebraucht. Morgen geht es wieder. Oder wähle in den KI-Einstellungen ein anderes Modell, z. B. "+alt+"."+g}
+  const w=gemWait(m);if(w||/per minute|per second/.test(l))return "Zu viele Anfragen in kurzer Zeit. Bitte in etwa "+(w?w+" Sekunden":"einer Minute")+" noch einmal senden."+g;
+  return "Das Kontingent deines Schlüssels ist gerade erschöpft. Bitte später noch einmal versuchen."+g}
+ if(st>=500)return "Gemini ist gerade überlastet. Bitte gleich noch einmal versuchen."+g;
+ return "Gemini-Fehler "+st+"."+g}
+async function gemCall(g,body){let r;
+ try{r=await fetch(GEM+"/"+encodeURIComponent(g.model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":g.key},body:JSON.stringify(body),signal:AbortSignal.timeout?.(150000)})}
+ catch(e){throw new Error(e&&(e.name==="TimeoutError"||e.name==="AbortError")?"Gemini hat zu lange gebraucht. Bitte noch einmal senden.":inClaude()?"Gemini ist hier nicht erreichbar: Innerhalb von Claude sind Verbindungen zu Google gesperrt. Wähle hier Claude. In der eigenständigen Fassung (z. B. auf GitHub) funktioniert Gemini.":"Keine Verbindung zu Google. Bitte die Internetverbindung prüfen und noch einmal senden.")}
+ const j=await r.json().catch(()=>({}));return {st:r.status,ok:r.ok,j,m:String(j.error?.message||"")}}
+/* Schickt eine Anfrage und weicht bei Ablehnung stufenweise aus: erst ohne Denk-Einstellung, dann ohne Google-Suche, dann ohne Original-Verlauf.
+   mk(search,raw) baut die Anfrage. Liefert die letzte Antwort, ob die Suche an war und warum sie ggf. wegfiel ("quota" oder "tool"). */
+async function gemRun(g,mk,search){
+ const o={search,tune:/^gemini-4/.test(g.model),low:false,raw:true};let x,why="",waited=false;
+ const send=async()=>{const b=mk(o.search,o.raw);if(o.search)b.tools=[{google_search:{}}];if(o.tune)b.generationConfig={thinkingConfig:{thinkingLevel:o.low?"low":"medium"}};
+  let y=await gemCall(g,b);if(y.st>=500){await sleep(2000);y=await gemCall(g,b)}return y};
+ for(let n=0;n<7;n++){x=await send();
+  if(x.ok){if(x.j.candidates?.[0]?.finishReason==="MAX_TOKENS"&&o.tune&&!o.low){o.low=true;continue}break}
+  const l=x.m.toLowerCase();
+  if(x.st===400&&!/api.?key|free tier/.test(l)){
+   if(o.raw&&/signature|thought/.test(l)){o.raw=false;continue}
+   if(o.tune&&/thinking|generation.?config/.test(l)){o.tune=false;continue}
+   if(o.search&&/search|tool|grounding/.test(l)){o.search=false;why="tool";continue}
+   if(o.tune){o.tune=false;continue}if(o.search){o.search=false;why="tool";continue}if(o.raw){o.raw=false;continue}}
+  if(x.st===429&&o.search&&(zeroQuota(l)||/per day/.test(l)||!gemWait(l)&&!/per minute|per second/.test(l))){o.search=false;why="quota";continue}
+  if(x.st===429&&!waited&&!zeroQuota(l)){const w=gemWait(l);if(w&&w<=20){waited=true;await sleep((w+1)*1000);continue}}
+  break}
+ return {x,search:o.search,why}}
+async function askGemini(msgs,imgs){
+ const g=gem();if(!g.key)throw new Error("Bitte zuerst unter KI-Einstellungen deinen Gemini-API-Schlüssel eintragen.");
+ const off=searchOff(g);
+ const mk=(search,raw)=>({contents:msgs.map((m,i)=>{const last=i===msgs.length-1;
+  return m.role==="assistant"?(raw&&m.gem||{role:"model",parts:[{text:m.content}]}):{role:"user",parts:[{text:m.content+(last&&!search?NOSEARCH:"")},...(imgs&&last?imgs:[])]}})});
+ const {x,why}=await gemRun(g,mk,!off);
+ if(!x.ok)throw new Error(gemErr(x.st,x.m,g.model));
+ if(why==="quota")ls(GK,{...ls(GK),ns:Date.now()});
+ const c=x.j.candidates?.[0],txt=(c?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||"").join("");
+ if(c?.finishReason==="MAX_TOKENS")throw new Error("Die Antwort war zu lang und wurde abgeschnitten. Bitte den Wunsch enger fassen, z. B. erst einen Teil der Reise planen.");
+ if(!txt){const br=x.j.promptFeedback?.blockReason;throw new Error("Gemini hat keinen Text geliefert"+(br?" (blockiert: "+br+")":c?.finishReason?" ("+c.finishReason+")":"")+". Bitte noch einmal senden oder anders formulieren.")}
+ const gm=c.groundingMetadata||{},src=[];
+ for(const k of gm.groundingChunks||[]){const w=k.web;if(w&&/^https?:\/\//i.test(w.uri||"")&&!src.some(q=>q.u===w.uri))src.push({t:w.title||"Quelle",u:w.uri})}
+ return {text:txt,gem:{role:"model",parts:c.content.parts},src:src.slice(0,8),sg:String(gm.searchEntryPoint?.renderedContent||""),note:why||(off?"off":"")}}
+/* Unter einer Gemini-Antwort: Hinweis, Quellen und Googles Suchvorschläge. Google verlangt, die Suchvorschläge unverändert zu zeigen; deshalb stehen sie in einem eigenen, abgeschotteten Rahmen. */
+function gmeta(g){return `<div class="gm">${g.no?`<p>${esc(g.no)}</p>`:""}${g.src.length?`<p>Quellen: ${g.src.map(q=>`<a href="${esc(q.u)}" target="_blank" rel="noopener noreferrer">${esc(q.t)}</a>`).join(" · ")}</p>`:""}${g.sg?`<iframe class="sg" title="Suchvorschläge von Google" sandbox="allow-popups allow-popups-to-escape-sandbox" srcdoc="${esc('<meta name="color-scheme" content="light dark"><base target="_blank"><body style="margin:0">'+g.sg)}"></iframe>`:""}</div>`}
+async function askClaude(msgs,onText,imgs){
+ if(!claudeAI)throw new Error("Claude ist hier nicht verfügbar. Wähle Gemini.");
+ let r;try{r=await claudeAI(msgs,{...(imgs&&imgs.length?{images:imgs}:{}),modelTier:"default",cache:false,onText:onText?x=>onText(x.text):undefined})}
+ catch(e){throw new Error(e.code==="images_unavailable"?"Claude kann in dieser Ansicht keine Bilder annehmen.":e.code==="image_rejected"?"Claude konnte ein Bild nicht annehmen. Bitte als JPG oder PNG versuchen, höchstens 20 MB.":e.code==="rate_limited"?"Claude ist gerade ausgelastet. Bitte gleich noch einmal versuchen.":e.code==="not_granted"?"Claude hat keine Erlaubnis bekommen.":"Claude-Fehler: "+(e.message||e.code||"unbekannt"))}
+ if(r.truncated)throw new Error("Die Antwort war zu lang und wurde abgeschnitten. Bitte den Wunsch enger fassen.");return r.text}
+function provOpts(){const pr=ls(PK),g=gem(),c=!!claudeAI;return (c?`<option value="claude">Claude</option>`:"")+`<option value="gemini"${pr.prov==="gemini"||!c?" selected":""}>Gemini${g.key?"":" (Schlüssel fehlt)"}</option>`}
+/* Bringt eine Reise aus einem Sicherungstext in die erwartete Form, damit ein beschädigter oder fremder Text die App nicht lahmlegt. Liefert null, wenn es keine Reise ist. */
+function clean(t){
+ if(!t||typeof t!=="object"||!Array.isArray(t.days))return null;
+ const s=v=>typeof v==="string"?v:v==null||typeof v==="object"?"":String(v),arr=v=>Array.isArray(v)?v.filter(x=>x&&typeof x==="object"):[];
+ const day=d=>{const date=s(d.date);if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||iso(pd(date))!==date)return null;
+  return {date,title:s(d.title)||"Tag",place:s(d.place),items:arr(d.items).map(i=>({t:s(i.t),l:s(i.l),x:s(i.x),a:s(i.a)}))}};
+ const o={id:/^[\w-]{1,64}$/.test(s(t.id))?s(t.id):uid(),title:s(t.title).trim()||"Reise",days:arr(t.days).map(day).filter(Boolean),
+  notes:(Array.isArray(t.notes)?t.notes:[]).map(s).filter(Boolean),packing:arr(t.packing).filter(k=>s(k.t)).map(k=>({t:s(k.t),d:!!k.d})),
+  costs:arr(t.costs).filter(c=>s(c.t)).map(c=>({t:s(c.t),v:isFinite(+c.v)?+c.v:0}))};
+ if(t.ai)o.ai=1;if(isFinite(+t.updated)&&+t.updated>0)o.updated=+t.updated;return o}
+function backupSheet(){
+ layer.innerHTML=`<div class="modal"><form class="sheet" role="dialog" aria-modal="true" aria-label="Sicherung"><h2>Sicherung</h2>
+ <p class="hint" style="margin-top:0">Unten stehen alle deine Reisen als Text. Kopiere ihn und bewahre ihn auf, z. B. in einer Notiz oder E-Mail an dich selbst. Zum Zurückholen fügst du den Text hier wieder ein und tippst auf „Wiederherstellen“.</p>
+ <label class="f"><span>Sicherungstext</span><textarea id="bk" style="min-height:180px" spellcheck="false"></textarea></label>
+ <p class="hint" id="bk-msg" role="status" aria-live="polite"></p>
+ <div class="row"><button type="button" class="btn l" data-x="cancel">Schließen</button><button type="button" class="btn" data-x="copy">Kopieren</button><button class="btn pri">Wiederherstellen</button></div></form></div>`;
+ const fm=layer.querySelector("form"),ta=fm.querySelector("#bk"),msg=fm.querySelector("#bk-msg");ta.value=JSON.stringify(visible());
+ layer.querySelector(".modal").addEventListener("click",e=>{if(e.target.classList.contains("modal"))layer.innerHTML=""});
+ fm.addEventListener("click",async e=>{const x=e.target.closest("[data-x]");if(!x)return;if(x.dataset.x==="cancel")layer.innerHTML="";
+  else{try{await navigator.clipboard.writeText(ta.value);msg.textContent="Kopiert."}catch(err){ta.select();msg.textContent="Bitte den markierten Text von Hand kopieren."}}});
+ fm.addEventListener("submit",e=>{e.preventDefault();let a;try{a=JSON.parse(ta.value)}catch(err){msg.textContent="Das ist kein gültiger Sicherungstext.";return}
+  if(!Array.isArray(a))a=[a];a=a.map(clean).filter(Boolean);
+  if(!a.length){msg.textContent="Keine Reisen im Text gefunden.";return}
+  a.forEach(t=>persist(t));
+  layer.innerHTML="";toast(a.length+(a.length===1?" Reise":" Reisen")+" wiederhergestellt")})}
+function aiSettings(){
+ const g=gem(),o=ls(PK);
+ layer.innerHTML=`<div class="modal"><form class="sheet" role="dialog" aria-modal="true" aria-label="KI-Einstellungen"><h2>KI-Einstellungen</h2>
+ <p class="hint" style="margin-top:0">${inClaude()?"Innerhalb von Claude plant Claude ohne Schlüssel; Verbindungen zu Gemini sind hier gesperrt. In der eigenständigen Fassung (z. B. auf GitHub) trägst du hier deinen Gemini-Schlüssel ein.":"Für die KI brauchst du einen Gemini-Schlüssel. Du bekommst ihn in Google AI Studio (aistudio.google.com) unter „Get API key“. Füge ihn hier ein und tippe auf „Verbindung testen“."}</p>
+ <label class="f"><span>Das soll die KI immer wissen</span><textarea id="g-about" style="min-height:70px" placeholder="z. B. Wir starten in 12345 Musterstadt und reisen zu zweit mit dem Auto.">${esc(o.about??[o.start&&"Abreiseort: "+o.start,o.pers].filter(Boolean).join("; "))}</textarea><small class="hint">Danach fragt die KI dann nicht mehr.</small></label>
+ <label class="f"><span>Gemini-API-Schlüssel</span><input id="g-key" type="password" autocomplete="off" value="${esc(g.key)}" placeholder="Schlüssel hier einfügen"></label>
+ <label class="f"><span>Gemini-Modell</span><input id="g-model" list="g-list" value="${esc(g.model)}" autocomplete="off" autocapitalize="off" spellcheck="false"><datalist id="g-list">${GMODELS.map(m=>`<option value="${m}">`).join("")}</datalist></label>
+ <p class="hint">Der Schlüssel bleibt nur in diesem Browser auf diesem Gerät gespeichert, nicht in deinen Reisen und nicht auf GitHub. Gib ihn nicht weiter und schreibe ihn nie in den Code. Je nach Land und Tarif kann Google Eingaben und Bilder auswerten, um seine Dienste zu verbessern. Schicke nur, was du teilen möchtest.</p>
+ <p class="hint" id="g-msg" role="status" aria-live="polite"></p>
+ <div class="row"><button type="button" class="btn l" data-x="del">Schlüssel löschen</button><button type="button" class="btn" data-x="test">Verbindung testen</button><button class="btn pri">Speichern</button></div></form></div>`;
+ const fm=layer.querySelector("form"),msg=fm.querySelector("#g-msg");
+ const val=()=>({key:fm.querySelector("#g-key").value.trim(),model:(fm.querySelector("#g-model").value.trim()||GMODELS[0]).replace(/^models\//,"")});
+ const about=()=>ls(PK,{...ls(PK),about:fm.querySelector("#g-about").value.trim()});
+ layer.querySelector(".modal").addEventListener("click",e=>{if(e.target.classList.contains("modal"))layer.innerHTML=""});
+ fm.addEventListener("submit",e=>{e.preventDefault();const v=val(),c=ls(GK);ls(GK,c.ns&&c.key===v.key&&c.model===v.model?{...v,ns:c.ns}:v);about();layer.innerHTML="";toast("KI-Einstellungen gespeichert")});
+ fm.addEventListener("click",async e=>{const x=e.target.closest("[data-x]");if(!x)return;
+  if(x.dataset.x==="del"){ls(GK,{});fm.querySelector("#g-key").value="";msg.textContent="Schlüssel gelöscht."}
+  if(x.dataset.x==="test"){const v=val();if(!v.key){msg.textContent="Bitte zuerst einen Schlüssel eintragen.";return}
+   x.disabled=true;msg.textContent="Teste die Verbindung …";
+   try{let ms=[],tok="";
+    for(let n=0;n<5;n++){let r;try{r=await fetch(GEM+"?pageSize=200"+(tok?"&pageToken="+encodeURIComponent(tok):""),{headers:{"x-goog-api-key":v.key}})}catch(err){throw new Error(inClaude()?"Keine Verbindung zu Google. Innerhalb von Claude ist das gesperrt; in der eigenständigen Fassung klappt es.":"Keine Verbindung zu Google. Bitte die Internetverbindung prüfen.")}
+     const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(gemErr(r.status,j.error?.message,v.model));
+     ms=ms.concat((j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes("generateContent")).map(m=>String(m.name).replace(/^models\//,"")));tok=j.nextPageToken||"";if(!tok)break}
+    if(!layer.contains(fm))return;
+    fm.querySelector("#g-list").innerHTML=[...new Set([...GMODELS.filter(m=>!ms.length||ms.includes(m)),...ms])].map(m=>`<option value="${esc(m)}">`).join("");
+    /* echte Probe-Anfrage mit Websuche; geht das gewählte Modell mit diesem Schlüssel nicht, kommen die üblichen Modelle der Reihe nach dran */
+    const cand=[v.model,...GMODELS.filter(m=>m!==v.model&&(!ms.length||ms.includes(m)))],mk=()=>({contents:[{role:"user",parts:[{text:"Wie wird das Wetter morgen in Hamburg? Antworte in einem kurzen Satz."}]}]});
+    let hit=null,last=null;
+    for(const model of cand){msg.textContent="Teste das Modell „"+model+"“ …";const r=await gemRun({key:v.key,model},mk,true);
+     if(r.x.ok){const gm=r.x.j.candidates?.[0]?.groundingMetadata;hit={model,web:r.search?(gm&&(gm.webSearchQueries?.length||gm.groundingChunks?.length)?"ja":"unklar"):r.why==="tool"?"modell":"nein"};break}
+     last={x:r.x,model};if(!(r.x.st===404||r.x.st===429&&zeroQuota(r.x.m)))break}
+    if(!hit)throw new Error(gemErr(last.x.st,last.x.m,last.model));
+    ls(GK,{key:v.key,model:hit.model,...(hit.web==="nein"?{ns:Date.now()}:{})});about();
+    if(!layer.contains(fm))return;
+    fm.querySelector("#g-model").value=hit.model;
+    msg.textContent="Verbindung klappt"+(hit.model!==v.model?" mit dem Modell „"+hit.model+"“ („"+v.model+"“ geht mit deinem Schlüssel nicht)":"")+". "+(hit.web==="ja"?"Die Websuche funktioniert.":hit.web==="unklar"?"Ob die Websuche funktioniert, war nicht sicher zu erkennen.":hit.web==="modell"?"Dieses Modell kann die Websuche nicht nutzen. Die KI antwortet dann aus ihrem Wissen.":"Die Websuche ist für deinen Schlüssel nicht freigeschaltet. Google gibt sie nur für Schlüssel mit Zahlungskonto frei (in Google AI Studio unter „Billing“). Die KI antwortet sonst aus ihrem Wissen.")+" Schlüssel und Modell sind gespeichert."}
+   catch(err){if(layer.contains(fm))msg.textContent=err.message}
+   x.disabled=false}})}
+
+/* ---------- dialogs ---------- */
+function sheet(title,fields,onOk,onDel,okLabel){
+ layer.innerHTML=`<div class="modal" data-a="close"><form class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><h2>${esc(title)}</h2>
+ ${fields.map(f=>`<label class="f"><span>${esc(f.l)}</span>${f.area?`<textarea id="${f.k}" ${f.big?'style="min-height:240px"':""} placeholder="${esc(f.ph||"")}">${esc(f.v||"")}</textarea>`:`<input id="${f.k}" type="${f.type||"text"}" value="${esc(f.v||"")}" placeholder="${esc(f.ph||"")}">`}${f.hint?`<small class="hint">${esc(f.hint)}</small>`:""}</label>`).join("")}
+ <div class="row">${onDel?`<button type="button" class="btn l" data-x="del">Löschen</button>`:""}<button type="button" class="btn" data-x="cancel">Abbrechen</button><button class="btn pri">${esc(okLabel||"Speichern")}</button></div></form></div>`;
+ const fm=layer.querySelector("form");
+ const close=()=>{layer.innerHTML=""};
+ fm.addEventListener("submit",e=>{e.preventDefault();const v={};fields.forEach(f=>v[f.k]=document.getElementById(f.k).value.trim());if(onOk(v)!==false)close()});
+ fm.addEventListener("click",e=>{const x=e.target.closest("[data-x]");if(!x)return;if(x.dataset.x==="del"){onDel();close()}else close()});
+ layer.querySelector(".modal").addEventListener("click",e=>{if(e.target.classList.contains("modal"))close()});
+ const first=fm.querySelector("input,textarea");first&&first.focus();
+}
+document.addEventListener("keydown",e=>{if(e.key==="Escape")layer.innerHTML=""});
+function edited(mut,msg){const t=curTrip();if(!t)return;const before=clone(t),c=clone(t);mut(c);save(c);if(msg){undo=before;toast(msg,true)}}
+function toast(msg,canUndo){clearTimeout(toastT);const el=document.createElement("div");el.className="toast";el.setAttribute("role","status");
+ el.innerHTML=`<span>${esc(msg)}</span>${canUndo?`<button data-a="undo">Rückgängig</button>`:""}`;
+ document.querySelectorAll(".toast").forEach(x=>x.remove());document.body.appendChild(el);toastT=setTimeout(()=>el.remove(),6000)}
+
+/* ---------- events ---------- */
+document.addEventListener("click",async e=>{
+ const b=e.target.closest("[data-a]");if(!b||b.classList.contains("modal"))return;
+ const a=b.dataset.a,i=+b.dataset.i,j=+b.dataset.j,t=curTrip();
+ if(a==="open"){S.cur=b.dataset.id;S.view="trip";S.tab=b.dataset.t||"plan";S.edit=false;render();const el=status(curTrip()).k==="now"&&document.getElementById("d-"+today());if(el)el.scrollIntoView();else scrollTo(0,0)}
+ else if(a==="home"){S.view="list";S.edit=false;render();scrollTo(0,0)}
+ else if(a==="tab"){S.tab=b.dataset.t;render()}
+ else if(a==="edit"){S.edit=!S.edit;render()}
+ else if(a==="jump"){S.tab="plan";render();document.getElementById("d-"+b.dataset.d)?.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})}
+ else if(a==="undo"){const u=undo;undo=null;document.querySelectorAll(".toast").forEach(x=>x.remove());if(u){persist(u);if(u.id){S.cur=u.id}}}
+ else if(a==="copy"){try{await navigator.clipboard.writeText(asText(t));toast("Reiseplan kopiert")}catch(err){toast("Kopieren nicht möglich")}}
+ else if(a==="add"){layer.innerHTML=`<div class="modal"><div class="sheet" role="dialog" aria-modal="true" aria-label="Neue Reise"><h2>Neue Reise</h2>
+  <button class="opt" data-a="ai"><b>Mit KI planen</b><span>Im Gespräch, auch mit Fotos von Buchungen</span></button>
+  <button class="opt" data-a="import"><b>Fertigen Plan einfügen</b><span>Text aus Gemini, ChatGPT oder einer Notiz</span></button>
+  <button class="opt" data-a="new"><b>Leere Reise</b><span>Tage und Programm selbst eintragen</span></button>
+  <div class="row"><button class="btn" data-a="shut">Abbrechen</button></div></div></div>`;layer.querySelector(".modal").addEventListener("click",ev=>{if(ev.target.classList.contains("modal"))layer.innerHTML=""})}
+ else if(a==="shut")layer.innerHTML="";
+ else if(a==="ai")aiChat(null);
+ else if(a==="ai-set")aiSettings();
+ else if(a==="ai-edit")aiChat(curTrip());
+ else if(a==="backup")backupSheet();
+ else if(a==="cdel")edited(c=>c.costs.splice(i,1),"Kosten entfernt")
+ else if(a==="new")sheet("Neue Reise",[{k:"ti",l:"Name der Reise",ph:"z. B. Sommer an der Ostsee"},{k:"st",l:"Erster Tag",type:"date",v:today()},{k:"en",l:"Letzter Tag",type:"date",v:today()}],v=>{
+  if(!v.ti||!v.st)return false;const tr={id:uid(),title:v.ti,days:[],notes:[],packing:[]};let d=pd(v.st);const end=pd(v.en&&v.en>=v.st?v.en:v.st);
+  for(let k=0;d<=end&&k<60;k++){tr.days.push({date:iso(d),title:"Tag "+(k+1),place:"",items:[]});d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)}
+  persist(tr);S.cur=tr.id;S.view="trip";S.tab="plan";S.edit=true;render()},null,"Anlegen")
+ else if(a==="import")sheet("Reiseplan einfügen",[{k:"ti",l:"Name der Reise",ph:"Wird sonst aus den Orten gebildet"},{k:"tx",l:"Plan als Text",area:true,big:true,ph:"Samstag, 03.07.2027 – Anreise nach Hamburg\nca. 09:00 Uhr | Abfahrt: …",hint:"Jeder Tag beginnt mit einer Zeile wie „Montag, 05.07.2027 – Titel“. Programmpunkte erkennt die App an „Uhrzeit | Stichwort: Text“. „Wichtige Hinweise“ mit • werden zu Hinweisen."}],v=>{
+  const tr=parse(v.tx,v.ti);if(!tr.days.length){toast("Keine Tage erkannt – bitte Datumszeilen prüfen");return false}
+  persist(tr);S.cur=tr.id;S.view="trip";S.tab="plan";S.edit=false;render();scrollTo(0,0);toast(tr.days.length+" Tage übernommen")},null,"Übernehmen")
+ else if(a==="eitem"||a==="nitem"){const it=a==="eitem"?t.days[i].items[j]:{t:"",l:"",x:"",a:""};
+  sheet(a==="eitem"?"Programmpunkt bearbeiten":"Neuer Programmpunkt",[{k:"t",l:"Uhrzeit",v:it.t,ph:"z. B. ab 11:30 Uhr"},{k:"l",l:"Stichwort",v:it.l,ph:"z. B. Landgang"},{k:"x",l:"Beschreibung",v:it.x,area:true,hint:"Nummerierte Zeilen (1. … 2. …) werden als Liste gezeigt."},{k:"a",l:"Adresse für den Routenlink",v:it.a,ph:"Straße, Ort"}],
+   v=>edited(c=>{const n={t:v.t,l:v.l,x:v.x,a:v.a};if(a==="eitem")c.days[i].items[j]=n;else c.days[i].items.push(n);c.days[i].items.sort((p,q)=>sortKey(p.t)-sortKey(q.t))}),
+   a==="eitem"?()=>edited(c=>c.days[i].items.splice(j,1),"Programmpunkt gelöscht"):null)}
+ else if(a==="eday"||a==="nday"){const last=t.days.map(d=>d.date).sort().pop();const d=a==="eday"?t.days[i]:{date:last?iso(new Date(pd(last).getTime()+864e5+36e5)):today(),title:"",place:""};
+  sheet(a==="eday"?"Tag bearbeiten":"Neuer Tag",[{k:"date",l:"Datum",type:"date",v:d.date},{k:"title",l:"Titel",v:d.title,ph:"z. B. Stadtbummel in Hamburg"},{k:"place",l:"Ort in der Route",v:d.place,ph:"z. B. Hamburg"}],
+   v=>{if(!v.date)return false;edited(c=>{if(a==="eday")Object.assign(c.days[i],{date:v.date,title:v.title||"Tag",place:v.place});else c.days.push({date:v.date,title:v.title||"Tag",place:v.place,items:[]})})},
+   a==="eday"?()=>edited(c=>c.days.splice(i,1),"Tag gelöscht"):null)}
+ else if(a==="etrip")sheet("Reise umbenennen",[{k:"ti",l:"Name der Reise",v:t.title}],v=>{if(!v.ti)return false;edited(c=>c.title=v.ti)})
+ else if(a==="deltrip"){const before=clone(t);S.view="list";S.edit=false;await drop(t.id);undo=before;toast("Reise gelöscht",true)}
+ else if(a==="pkdel")edited(c=>c.packing.splice(i,1),"Eintrag entfernt")
+ else if(a==="pkreset")edited(c=>c.packing.forEach(p=>p.d=false),"Haken entfernt")
+ else if(a==="ntdel")edited(c=>c.notes.splice(i,1),"Hinweis entfernt")
+});
+document.addEventListener("change",e=>{const b=e.target;if(b.dataset.a==="pk")edited(c=>{c.packing[+b.dataset.i].d=b.checked})});
+document.addEventListener("submit",e=>{const f=e.target.dataset.f;if(!f)return;e.preventDefault();
+ if(f==="pkadd"){const el=document.getElementById("pk-new"),v=el.value.trim();if(v){el.value="";edited(c=>c.packing.push({t:v,d:false}));setTimeout(()=>document.getElementById("pk-new")?.focus(),0)}}
+ if(f==="cadd"){const a=document.getElementById("c-t"),b=document.getElementById("c-v"),n=a.value.trim(),v=parseFloat(b.value.replace(/\./g,"").replace(",","."));if(n&&isFinite(v)){a.value=b.value="";edited(c=>{(c.costs=c.costs||[]).push({t:n,v:Math.round(v*100)/100})});setTimeout(()=>document.getElementById("c-t")?.focus(),0)}else toast("Bitte Bezeichnung und Betrag eingeben")}
+ if(f==="ntadd"){const el=document.getElementById("nt-new"),v=el.value.trim();if(v){el.value="";edited(c=>c.notes.push(v));setTimeout(()=>document.getElementById("nt-new")?.focus(),0)}}});
+function sortKey(t){const m=(t||"").match(/(\d{1,2})[:.](\d{2})/);if(m)return +m[1]*60+ +m[2];if(/morgen/i.test(t))return 420;if(/mittag/i.test(t))return /nach/i.test(t)?900:720;if(/abend/i.test(t))return 1140;return -1}
+
+/* Eigenständige Fassung (z. B. GitHub Pages): App-Symbol, Offline-Kopie über sw.js und die Bitte an den Browser, die Reisen dauerhaft zu behalten. Innerhalb von Claude passiert hier nichts. */
+if(!inClaude()&&/^https?:$/.test(location.protocol)){
+ const link=(rel,href)=>{const l=document.createElement("link");l.rel=rel;l.href=href;document.head.appendChild(l)};
+ link("manifest","manifest.webmanifest");link("apple-touch-icon","apple-touch-icon.png");link("icon","icon-192.png");
+ const tc=document.createElement("meta");tc.name="theme-color";tc.content="#0b5fd8";document.head.appendChild(tc);
+ if(location.protocol==="https:"||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))navigator.serviceWorker?.register("sw.js").catch(()=>{});
+ try{navigator.storage?.persist?.()?.catch?.(()=>{})}catch(e){}
+}
+window.claude?.hot?.snapshot?.(()=>({view:S.view,cur:S.cur,tab:S.tab}));
+const start=d=>{if(d&&d.cur){S.view=d.view||"list";S.cur=d.cur;S.tab=d.tab||"plan"}else{S.view="list"}boot()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
